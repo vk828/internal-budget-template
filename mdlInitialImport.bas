@@ -443,10 +443,10 @@ Sub Data_collection()
                 Set wsDriver = wkb_template.Sheets(firstArmSname)
                 Set wsDependent = wkb_template.Sheets("Budget_Details_Template")
                 
-                Call AddLookupFormulas.AddLookupsSectionOne(wsDriver, wsDependent)
-                Call AddLookupFormulas.AddLookupsSectionTwo(wsDriver, wsDependent)
-                Call AddLookupFormulas.AddLookupsSectionThree(wsDriver, wsDependent)
-                Call AddLookupFormulas.AddAuditFormula(wsDriver, wsDependent)
+                Call mdlDriver.AddAuditFormula(wsDriver)
+                
+                Call mdlDependent.MakeSheetDependent(wsDriver, wsDependent)
+
                 
 '                AddLookupFormulaToTotals(driver sheet, dependent sheet) - tonight
 'TO DO'AddLookupFormulaToInvProceduresSheet(driver sheet, dependent sheet) - later
@@ -565,7 +565,6 @@ Sub Data_collection()
     Application.StatusBar = "Import in progress... updating Budget Summary"
     Application.ScreenUpdating = False
     
-'    Call Update_Budget_Summary          'JAK editting as separate sub routine below
     Call set_protocol_info(wkb_template)
         
 '    'Add arm names and references to the budget details page
@@ -621,7 +620,7 @@ Sub Data_collection()
 '            .Rows(budgetSummary_curArmNameRowEffortTable).EntireRow.Insert Shift:=xlDown
 '        End With
         
-   Next
+    Next
     
 '    With wkb_template.Sheets("Budget Summary")
 '
@@ -673,11 +672,6 @@ Sub Data_collection()
                                                                                                     
 End Sub
 
-'***JAK editting
-Private Sub Update_Budget_Summary()
-    
-
-End Sub
 Private Sub schedule_transfer(source_range As Range, target_range As Range)
 
     Dim myArray As Variant                                          'declare Array
@@ -846,6 +840,7 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
         Next n
     Next m
 
+
     With target_range
     
         'copy values from myArray_freq to Range
@@ -873,6 +868,7 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
 
 
 End Sub
+
 
 Private Sub save_file(wkb As Workbook, folderPath As String)
 
@@ -958,26 +954,28 @@ Private Sub get_protocol_info(wkb_billing_grid As Workbook)
 
 End Sub
 
-'====================================
-'***JAK edited 6/26/26
 Private Sub set_protocol_info(wkb_template As Workbook)
     With wkb_template.Sheets("Budget Summary")
-        .Range("C13").Value = Sponsor
-        .Range("C8").Value = PI
-        .Range("C10").Value = ProtocolNo
-        .Range("C11").Value = ContractNo
+        .Range("C8").Value = Sponsor
+        .Range("C10").Value = PI
+        .Range("E8").Value = ProtocolNo
+        .Range("E9").Value = ContractNo
         
+        'this quarantees no errors at import even for cases like
+        'CalendarVersion = "V1 (Unreleased Budget)" - a training environment case thas was discovered on 8Oct24
         If ((Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1) > 0) Then
-            .Range("C12").Value = Right(CalendarVersion, Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1)
+            .Range("E10").Value = Right(CalendarVersion, Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1)
         Else
-            .Range("C12").Value = CalendarVersion
+            .Range("E10").Value = CalendarVersion
         End If
         
-        .Range("C7").Value = ShortTitle
-        '.Range("E13").Value = DateAdd("m", 2, Date)
+        .Range("E11").Value = ShortTitle
+        .Range("E13").Value = DateAdd("m", 2, Date)
     End With
 End Sub
-'====================================
+
+
+
 
 'this function links a sheet to global assumptions
 Private Sub connect_to_global_assumptions(wkb As Workbook, sheet_name As String, start_row As Integer, start_column As Integer, firstArmSname As String)
@@ -1022,7 +1020,6 @@ Private Sub connect_to_global_assumptions(wkb As Workbook, sheet_name As String,
 
 End Sub
 
-'***JAK review and edit
 'this function writes BUDGET summary of an arm to a table on a destination sheet
 Private Sub get_arm_budget_summary(wkb As Workbook, _
                                     destination_sheet_name As String, _
@@ -1034,12 +1031,13 @@ Private Sub get_arm_budget_summary(wkb As Workbook, _
                                     source_grand_arm_totals_column As Integer, _
                                     source_bch_portion_arm_totals_column As Integer)
 
-    Dim destination_first_column                    As Integer
-    Dim destination_number_of_participants_column   As Integer
-    Dim destination_number_of_participants_cell     As String
-    
+    Dim destination_first_column As Integer
     destination_first_column = 2
+    
+    Dim destination_number_of_participants_column As Integer
     destination_number_of_participants_column = 9
+    
+    Dim destination_number_of_participants_cell As String
     destination_number_of_participants_cell = wkb.Sheets(destination_sheet_name).Cells(destination_sheet_cur_row, destination_number_of_participants_column).Address(False, False)
 
     With wkb.Sheets(destination_sheet_name)
@@ -1090,7 +1088,6 @@ Private Sub get_arm_budget_summary(wkb As Workbook, _
     End With
 End Sub
 
-'***JAK review and edit
 'this function writes EFFORT summary of an arm to a table on a destination sheet
 'Chr(34) - "
 Private Sub get_arm_effort_summary(wkb As Workbook, _
@@ -1375,12 +1372,12 @@ Private Sub add_hlookup_logic(wkb As Workbook, destination_sheet_name As String,
     column_copy_source_range = first_visit_name_column
     column_copy_destination_range = column_copy_source_range + 1
    
-    'copy/paste effort formulas to the other column
-'JAK    Call copy_paste_hlookup_logic(wkb, destination_sheet_name, _
-                                  row_copy_range_start, column_copy_source_range, _
-                                  row_copy_range_end, column_copy_destination_range)
+'    'copy/paste effort formulas to the other column
+'    Call copy_paste_hlookup_logic(wkb, destination_sheet_name, _
+'                                  row_copy_range_start, column_copy_source_range, _
+'                                  row_copy_range_end, column_copy_destination_range)
                                   
-    formula_row = row_copy_range_end
+    formula_row = row_copy_range_end + 38
     
      With wkb.Worksheets(destination_sheet_name)
         'add hlookup logic - compare totals - formula type 3
@@ -1389,10 +1386,10 @@ Private Sub add_hlookup_logic(wkb As Workbook, destination_sheet_name As String,
                                 total_number_of_added_procedures, original_row_shift + 36, formula3_visit_not_found_input, 3)
     End With
         
-    'copy/paste totals check formula to the other column
-'JAK    Call copy_paste_hlookup_logic(wkb, destination_sheet_name, _
-                                  formula_row, formula_column, _
-                                  formula_row, formula_column + 1)
+'    'copy/paste totals check formula to the other column
+'    Call copy_paste_hlookup_logic(wkb, destination_sheet_name, _
+'                                  formula_row, formula_column, _
+'                                  formula_row, formula_column + 1)
     
 End Sub
 
