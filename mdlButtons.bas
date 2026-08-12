@@ -4,12 +4,15 @@ Public Sub CPTCodeCheckMacro()
 Dim grid As New clsGrid
 grid.MapSheet ActiveSheet
 
+Dim btn As Shape
+Set btn = ActiveSheet.Shapes(Application.Caller)
+
 With ActiveSheet
-    If .CPTCodeCheck.Caption = "CPT Code Check Off" Then
-        .CPTCodeCheck.Caption = "CPT Code Check On"
+    If btn.TextFrame.Characters.Text = "CPT Code Check Off" Then
+        btn.TextFrame.Characters.Text = "CPT Code Check On"
         Range(.Cells(1, 1), .Cells(1, 4)).EntireColumn.Hidden = True                        '**Note hard coded column #s!
     Else
-        .CPTCodeCheck.Caption = "CPT Code Check Off"
+        btn.TextFrame.Characters.Text = "CPT Code Check Off"
         Range(.Cells(1, 1), .Cells(1, 4)).EntireColumn.Hidden = False                       '**Note hard coded column #s!
     End If
 End With
@@ -21,13 +24,16 @@ Public Sub EffortBasedCostsMacro()
 Dim grid As New clsGrid
 grid.MapSheet ActiveSheet
 
+Dim btn As Shape
+Set btn = ActiveSheet.Shapes(Application.Caller)
+
 With ActiveSheet
-    If .EffortBasedCosts.Caption = "Effort Based Costs Off" Then
-        .EffortBasedCosts.Caption = "Effort Based Costs On"
+    If btn.TextFrame.Characters.Text = "Effort Based Costs Off" Then
+        btn.TextFrame.Characters.Text = "Effort Based Costs On"
         Range(.Cells(1, grid.column_piEffort), .Cells(1, grid.column_nurseEffort)).EntireColumn.Hidden = True
         Range(.Cells(grid.row_beginEffortSubtotals, 1), .Cells(grid.row_endEffortSubtotals, 1)).EntireColumn.Hidden = True
     Else
-        .EffortBasedCosts.Caption = "Effort Based Costs Off"
+        btn.TextFrame.Characters.Text = "Effort Based Costs Off"
         Range(.Cells(1, grid.column_piEffort), .Cells(1, grid.column_nurseEffort)).EntireColumn.Hidden = False
         Range(.Cells(grid.row_beginEffortSubtotals, 1), .Cells(grid.row_endEffortSubtotals, 1)).EntireColumn.Hidden = False
     End If
@@ -42,8 +48,7 @@ grid.MapSheet ActiveSheet
 
 Dim btn As Shape
 Set btn = ActiveSheet.Shapes(Application.Caller)
-    
-    
+      
 With ActiveSheet
     If btn.TextFrame.Characters.Text = "Study Team View Off" Then
         btn.TextFrame.Characters.Text = "Study Team View On"
@@ -110,12 +115,12 @@ Public Sub SponsorLabelsMacro()
     Set btn = ActiveSheet.Shapes(Application.Caller)
     
     With ActiveSheet
-       If btn.TextFrame.Characters.Text = "Sponsor Labels On" Then
-            btn.TextFrame.Characters.Text = "Sponsor Labels Off"
+       If btn.TextFrame.Characters.Text = "Sponsor Labels Off" Then
+            btn.TextFrame.Characters.Text = "Sponsor Labels On"
             .Cells(1, grid.column_sponsorProcedures).EntireColumn.Hidden = True
             .Cells(grid.row_sponsorVisits, 1).EntireRow.Hidden = True
         Else
-            btn.TextFrame.Characters.Text = "Sponsor Labels On"
+            btn.TextFrame.Characters.Text = "Sponsor Labels Off"
             .Cells(1, grid.column_sponsorProcedures).EntireColumn.Hidden = False
             .Cells(grid.row_sponsorVisits, 1).EntireRow.Hidden = False
         End If
