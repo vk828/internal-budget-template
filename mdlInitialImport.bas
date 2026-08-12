@@ -247,7 +247,7 @@ Sub Data_collection()
                 billingGrid_firstArmSheetNumber = i
                 
                 'insert columns for copying event codes then CPT codes
-                Sheets(i).Columns("B:C").Insert Shift:=xlToRight
+                Sheets(i).Columns("B:C").Insert shift:=xlToRight
                 billingGrid_lastRowWithChildRows = Sheets(i).Range("A" & Rows.Count).End(xlUp).Row
     
                 'Extracting Event Code (88------) from Child rows of Procedures
@@ -298,7 +298,7 @@ Sub Data_collection()
             Else
                 
                 'insert a column to match the structure of the first arm
-                Sheets(i).Columns("B:B").Insert Shift:=xlToRight
+                Sheets(i).Columns("B:B").Insert shift:=xlToRight
                 billingGrid_lastRowWithChildRows = Sheets(i).Cells(Rows.Count, 1).End(xlUp).Row
                                 
                 'Delete Child Rows
@@ -387,7 +387,7 @@ Sub Data_collection()
             Cells(currSheetGrid.row_firstProcedure, 1).Activate
 
             ActiveCell.EntireRow.Copy
-            Range(ActiveCell.Offset(1, 0), ActiveCell.Offset((numberOfProcedures - 1), 0)).EntireRow.Insert Shift:=xlDown
+            Range(ActiveCell.Offset(1, 0), ActiveCell.Offset((numberOfProcedures - 1), 0)).EntireRow.Insert shift:=xlDown
             'clear labels in the first column except 'first procedure' and 'last procedure'
             Range(ActiveCell.Offset(1, 0), ActiveCell.Offset((numberOfProcedures - 1), 0)).Clear
             
@@ -397,7 +397,7 @@ Sub Data_collection()
             ActiveCell.EntireColumn.Copy
             
             If numberOfVisits > 0 Then
-                Range(ActiveCell, ActiveCell.Offset(0, (numberOfVisits - 1))).EntireColumn.Insert Shift:=xlToRight
+                Range(ActiveCell, ActiveCell.Offset(0, (numberOfVisits - 1))).EntireColumn.Insert shift:=xlToRight
             
             End If
             
