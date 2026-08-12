@@ -17,7 +17,7 @@ Dim CalendarVersion         As String
 Dim Sponsor                 As String
 Dim ContractNo              As String
 Dim ShortTitle              As String
-Dim ArmName                 As String
+Dim armName                 As String
 
 
 Private Sub Button1_Click()
@@ -176,7 +176,7 @@ Sub Data_collection()
     Dim j As Integer
     Dim i As Integer
     Dim billingGrid_firstArmSheetNumber As Integer
-    Dim ArmName As String
+    Dim armName As String
     Dim r2 As Integer
     Dim k As Integer
     Dim ColumnLetter1 As String
@@ -228,18 +228,18 @@ Sub Data_collection()
         And Not cur_sheet.Name Like "QCT Checklist" Then
             j = j + 1
           
-            ArmName = cur_sheet.Name
-            ArmName = Replace(ArmName, " ", "_")
+            armName = cur_sheet.Name
+            armName = Replace(armName, " ", "_")
             
             'shortening the name may cause errors
             'Ex: "1-DoseEsc" and "2-DoseEsc" would both produce "DoseEsc"
-            ArmName = Right(ArmName, Len(ArmName) - InStr(ArmName, "-"))
+            armName = Right(armName, Len(armName) - InStr(armName, "-"))
             
-            ArmName = Replace(ArmName, "-", "_")
+            armName = Replace(armName, "-", "_")
             
             'Status bar update
             Application.ScreenUpdating = True
-            Application.StatusBar = "Import in progress... importing arm " & ArmName
+            Application.StatusBar = "Import in progress... importing arm " & armName
             Application.ScreenUpdating = False
                         
             If j = 1 Then
@@ -325,11 +325,11 @@ Sub Data_collection()
                                     
             'Add Budget Details sheet to the template
             wkb_template.Activate
-            wkb_template.Sheets("Budget_Details_Template").Activate
+            wkb_template.Sheets("Arm_Template").Activate
             ActiveSheet.Copy after:=Worksheets(sheetInsertionPlaceIndex + j - 1)
             
             Set ws_currBudgetDetails = ActiveSheet
-            ws_currBudgetDetails.Name = Left("Budget_Details_" & ArmName, 31)
+            ws_currBudgetDetails.Name = Left("Arm_" & armName, 31)
             Sname = ws_currBudgetDetails.Name
             
             'map grid
@@ -351,7 +351,7 @@ Sub Data_collection()
 ''            budgetDetails_lastVisitColumn = Utilities.FindColumn(sht_firstBudgetDetails, "Last Visit")
 ''            budgetDetails_oncoreCommentsColumn = Utilities.FindColumn(sht_firstBudgetDetails, "OnCore Comments")
 
-            budgetDetails_numberOfDefaultProcedureRows = currSheetGrid.row_lastProcedure - currSheetGrid.row_firstProcedure + 1
+            budgetDetails_numberOfDefaultProcedureRows = currSheetGrid.row_lastProcedurePlus1 - currSheetGrid.row_firstProcedure
 
             'write title for oakland column
             'this becomes the search by element later when we connect elements on Budget Summary
@@ -359,6 +359,9 @@ Sub Data_collection()
             
             If j = 1 Then
                 firstArmSname = Sname   'store first Arm name
+                Call mdlDriver.UpdateArmNameDependentAndDriver(wkb_template.Sheets(Sname), wkb_billing_grid.Sheets(i).Cells(1, 1))
+            Else
+                Call mdlDependent.UpdateArmNameDependentAndDriver(wkb_template.Sheets(Sname), firstArmSname, wkb_billing_grid.Sheets(i).Cells(1, 1))
             End If
             
             'link arm to global assumptions
@@ -370,13 +373,15 @@ Sub Data_collection()
             
             'Insert rows & columns in Template & copy data from Source file
             'first, copy over arm name from billing grid to budget
-            wkb_billing_grid.Sheets(i).Activate
-            Sheets(i).Select
-            Range("A1").Copy
-            wkb_template.Sheets(Sname).Activate
-            Cells(currSheetGrid.row_armName, currSheetGrid.column_onCoreProcedures).Select
-            Selection.PasteSpecial Paste:=xlPasteValues, Operation:=xlNone, SkipBlanks:=False, Transpose:=False
-            Application.CutCopyMode = False 'Clears Excel Cut/Copy
+            'wkb_billing_grid.Sheets(i).Activate
+            'Sheets(i).Select
+            
+            'Call mdlDriver.UpdateArmName(wkb_template.Sheets(Sname), wkb_billing_grid.Sheets(i).Cells(1, 1))
+            
+            'wkb_template.Sheets(Sname).Activate
+            'Cells(currSheetGrid.row_armName, currSheetGrid.column_onCoreProcedures).Select
+            'Selection.PasteSpecial Paste:=xlPasteValues, Operation:=xlNone, SkipBlanks:=False, Transpose:=False
+            'Application.CutCopyMode = False 'Clears Excel Cut/Copy
             
             'second, insert on budget enough rows/columns to fit procedures/visits
             Cells(currSheetGrid.row_firstProcedure, 1).Activate
@@ -386,15 +391,13 @@ Sub Data_collection()
             'clear labels in the first column except 'first procedure' and 'last procedure'
             Range(ActiveCell.Offset(1, 0), ActiveCell.Offset((numberOfProcedures - 1), 0)).Clear
             
-            Cells(1, currSheetGrid.column_lastVisit).Activate
+            Cells(1, currSheetGrid.column_lastVisitPlus1 - 1).Activate
                         
             'insert columns
             ActiveCell.EntireColumn.Copy
             
             If numberOfVisits > 0 Then
                 Range(ActiveCell, ActiveCell.Offset(0, (numberOfVisits - 1))).EntireColumn.Insert Shift:=xlToRight
-                'clear visit labels in the first row except 'first visit' and 'last visit'
-                Range(ActiveCell, ActiveCell.Offset(0, (numberOfVisits - 1))).Clear
             
             End If
             
@@ -433,7 +436,7 @@ Sub Data_collection()
                 .EntireRow.AutoFit
             End With
             
-            'if this is the first arm, copy CPT Codes and add vlookup logic to "Budget_Details_Template" and "Invoices_Procedures" worksheets
+            'if this is the first arm, copy CPT Codes and add vlookup logic to "Arm_Template" and "Invoices_Procedures" worksheets
             If j = 1 Then
                                
                 wkb_billing_grid.Sheets(i).Range("B5:B" & billingGrid_lastRowAfterChildRowsRemoved).Copy
@@ -441,44 +444,18 @@ Sub Data_collection()
                 Application.CutCopyMode = False 'Clears Excel Cut/Copy
                                 
                 Set wsDriver = wkb_template.Sheets(firstArmSname)
-                Set wsDependent = wkb_template.Sheets("Budget_Details_Template")
+                Set wsDependent = wkb_template.Sheets("Arm_Template")
                 
                 Call mdlDriver.AddAuditFormula(wsDriver)
                 
                 Call mdlDependent.MakeSheetDependent(wsDriver, wsDependent)
-
                 
-'                AddLookupFormulaToTotals(driver sheet, dependent sheet) - tonight
+                Call mdlInvProcedures.MakeSheetDependent(wsDriver)
+
+
 'TO DO'AddLookupFormulaToInvProceduresSheet(driver sheet, dependent sheet) - later
                 
-'!!!!!!!!!!!!!!!VADIM TO REVISIT!!!!!!!!!!!!!!!!!
-'                Call add_vlookup_logic(wkb_template, "Budget_Details_Template", Sname, _
-'                                        driversheetgrid.row_firstProcedure, budgetDetails_armNameColumn, _
-'                                        driversheetgrid.row_firstProcedure, budgetDetails_armNameColumn, _
-'                                        driversheetgrid.row_firstProcedure + (numberOfProcedures - 1) + (budgetDetails_numberOfDefaultProcedureRows - 1), _
-'                                        numberOfVisits)
-'
-'                Call add_hlookup_logic(wkb_template, "Budget_Details_Template", Sname, _
-'                                        budgetDetails_oncoreVisitsRow + 1, _
-'                                        budgetDetails_firstVisitColumn, _
-'                                        CInt(billingGrid_lastColumn) - 3, _
-'                                        buddetDetails_piAdminHrsRow, budgetDetails_firstVisitColumn, numberOfProcedures - 1, _
-'                                        6, 3)
-'
-'                Call add_vlookup_logic(wkb_template, "Invoices_Procedures", Sname, _
-'                                        37, 16, _
-'                                        driversheetgrid.row_firstProcedure, budgetDetails_armNameColumn, _
-'                                        driversheetgrid.row_firstProcedure + (numberOfProcedures - 1) + (budgetDetails_numberOfDefaultProcedureRows - 1))
-                
-                
-                
-                
-                
-'                'call to connect 1st arm with Bundled Rates
-'                Call connect_arm_w_bundled_rates_sheet(wkb_template, "Bundled Rates", Sname, numberOfProcedures, _
-'                                                        driversheetgrid.row_firstProcedure, budgetDetails_armNameColumn, budgetDetails_otherCostColumn, _
-'                                                        bundledRates_firstProcedureRow, bundledRates_firstBundledCostRow, _
-'                                                        bundledRates_nextProcedureNumberOfRowsJump, bundledRates_procedureColumn, bundledRates_bundledCostColumn)
+
 
             End If
             
@@ -535,108 +512,31 @@ Sub Data_collection()
     Application.StatusBar = "Import in progress... updating Invoices"
     Application.ScreenUpdating = False
     
-'    Call connect_to_global_assumptions(wkb_template, _
-                                        "Invoices_Procedures", _
-                                        invoicesProcedures_firstLocalAssumptionRow, _
-                                        invoicesProcedures_localAssumptionsColumn, _
-                                        firstArmSname)
-                                        
-'    Call connect_to_global_assumptions(wkb_template, _
-                                        "Invoices_Administrative", _
-                                        invoicesAdministrative_firstLocalAssumptionRow, _
-                                        invoicesAdministrative_localAssumptionsColumn, _
-                                        firstArmSname)
-                                        
-'    Call connect_to_global_assumptions(wkb_template, _
-                                        "Bundled Rates", _
-                                        bundledRates_firstLocalAssumptionRow, _
-                                        bundledRates_localAssumptionsColumn, _
-                                        firstArmSname)
-                                        
-'    Call connect_to_global_assumptions(wkb_template, _
-                                        "Med Center Quote_Template", _
-                                        medCenterQuote_firstLocalAssumptionRow, _
-                                        medCenterQuote_localAssumptionsColumn, _
-                                        firstArmSname)
-    
-    
     'update Budget Summary sheet and connect it to data from arms
     Application.ScreenUpdating = True
     Application.StatusBar = "Import in progress... updating Budget Summary"
     Application.ScreenUpdating = False
     
-    Call set_protocol_info(wkb_template)
-        
-'    'Add arm names and references to the budget details page
-'    budgetSummary_curArmNameRowBudgetTable = 33
-'    budgetSummary_curArmNameRowEffortTable = 49
+    Call mdlBudgetSummary.SetupBudgetSummary(wkb_template, _
+                                                Sponsor, _
+                                                PI, _
+                                                ProtocolNo, _
+                                                ContractNo, _
+                                                CalendarVersion, _
+                                                ShortTitle)
      
-    For i = sheetInsertionPlaceIndex + 1 To sheetInsertionPlaceIndex + j
-        Sname = wkb_template.Sheets(i).Name
-        
-'        budgetDetails_pisTotalEffortColumn = wkb_template.Sheets(i).Cells(budgetDetails_pisTotalEffortRow, Columns.Count).End(xlToLeft).Column
-        
-'no longer used        budgetDetails_curr_bch_portion_arm_totals_column = wkb_template.Sheets(i).Rows(budgetDetails_bch_portion_arm_totals_title_row). _
-                                                            Find(what:=budgetDetails_bch_portion_title, LookIn:=xlValues, lookat:=xlWhole).Column
-        
-'        Call get_arm_budget_summary(wkb_template, _
-                                    "Budget Summary", _
-                                    Sname, _
-                                    budgetSummary_curArmNameRowBudgetTable, _
-                                    budgetDetails_armNameRow, _
-                                    budgetDetails_armNameColumn, _
-                                    budgetDetails_bch_portion_arm_totals_title_row + 1, _
-                                    budgetDetails_grand_arm_totals_column, _
-                                    budgetDetails_curr_bch_portion_arm_totals_column)
-                                    
-'        Call get_assumptions_summary(wkb_template, _
-                                    "Budget Summary", _
-                                    Sname, _
-                                    budgetSummary_curArmNameRowBudgetTable, _
-                                    budgetDetails_firstLocalAssumptionRow, _
-                                    budgetDetails_localAssumptionsMainColumn)
-        
-'        Call get_arm_effort_summary(wkb_template, _
-                                    "Budget Summary", _
-                                    Sname, _
-                                    budgetSummary_curArmNameRowEffortTable, _
-                                    budgetSummary_curArmNameRowBudgetTable, _
-                                    budgetDetails_pisTotalEffortRow, _
-                                    budgetDetails_pisTotalEffortColumn, _
-                                    budgetDetails_localAssumptionsPisRateRow, _
-                                    budgetDetails_localAssumptionsInflationAdjustedRateColumn)
-        
-'        budgetSummary_curArmNameRowBudgetTable = budgetSummary_curArmNameRowBudgetTable + 1
-'        budgetSummary_curArmNameRowEffortTable = budgetSummary_curArmNameRowEffortTable + 10
-        
-'        With wkb_template.Sheets("Budget Summary")
-'            'add a budget summary row for the next arm
-'            .Rows(budgetSummary_curArmNameRowBudgetTable).Copy
-'            .Rows(budgetSummary_curArmNameRowBudgetTable).EntireRow.Insert Shift:=xlDown
-    
-            
-'            'add an effort summary block for the next arm
-'            .Rows(budgetSummary_curArmNameRowEffortTable & ":" & budgetSummary_curArmNameRowEffortTable + 8).Copy
-'            .Rows(budgetSummary_curArmNameRowEffortTable).EntireRow.Insert Shift:=xlDown
-'        End With
-        
-    Next
-    
-'    With wkb_template.Sheets("Budget Summary")
+'    For i = sheetInsertionPlaceIndex + 1 To sheetInsertionPlaceIndex + j
+'        Sname = wkb_template.Sheets(i).Name
 '
-'        'remove unused rows for budget and effort sections
-'        .Rows(budgetSummary_curArmNameRowEffortTable & ":" & budgetSummary_curArmNameRowEffortTable + 17).EntireRow.Delete
-'        .Rows(budgetSummary_curArmNameRowBudgetTable & ":" & budgetSummary_curArmNameRowBudgetTable + 1).EntireRow.Delete
-'    End With
-
-'    Call get_assumptions_summary(wkb_template, "Budget Summary", "Invoices_Procedures", budgetSummary_curArmNameRowBudgetTable + 4, 13, 35)
-'    Call get_assumptions_summary(wkb_template, "Budget Summary", "Invoices_Administrative", budgetSummary_curArmNameRowBudgetTable + 5, 13, 33)
+'
+'    Next
+    
     
     Application.ScreenUpdating = True
     Application.StatusBar = "Import in progress... finishing"
     Application.ScreenUpdating = False
 
-    'VK 14Mar25 We decided against protecting "Budget_Details" sheets
+    'VK 14Mar25 We decided against protecting "Arm" sheets
     'Protect sheets
     'For i = sheetInsertionPlaceIndex + 1 To sheetInsertionPlaceIndex + j
     '    Call protect_sheet(wkb_template.Worksheets(i))
@@ -932,7 +832,7 @@ Private Function clean_string(str As String)
 End Function
 
 Private Sub delete_sheets(wkb As Workbook)
-    wkb.Sheets("Budget_Details_Template").Delete
+    wkb.Sheets("Arm_Template").Delete
     wkb.Sheets("Start").Delete
 End Sub
 
@@ -950,72 +850,6 @@ Private Sub get_protocol_info(wkb_billing_grid As Workbook)
         Else
             ShortTitle = Right(.Range("A3").Value, Len(.Range("A3").Value) - 13)
         End If
-    End With
-
-End Sub
-
-Private Sub set_protocol_info(wkb_template As Workbook)
-    With wkb_template.Sheets("Budget Summary")
-        .Range("C8").Value = Sponsor
-        .Range("C10").Value = PI
-        .Range("E8").Value = ProtocolNo
-        .Range("E9").Value = ContractNo
-        
-        'this quarantees no errors at import even for cases like
-        'CalendarVersion = "V1 (Unreleased Budget)" - a training environment case thas was discovered on 8Oct24
-        If ((Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1) > 0) Then
-            .Range("E10").Value = Right(CalendarVersion, Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1)
-        Else
-            .Range("E10").Value = CalendarVersion
-        End If
-        
-        .Range("E11").Value = ShortTitle
-        .Range("E13").Value = DateAdd("m", 2, Date)
-    End With
-End Sub
-
-
-
-
-'this function links a sheet to global assumptions
-Private Sub connect_to_global_assumptions(wkb As Workbook, sheet_name As String, start_row As Integer, start_column As Integer, firstArmSname As String)
-
-    Dim salaries_sheet_name As String
-    Dim salaries_actual_column As Integer, salaries_negotiated_column As Integer
-    Dim salaries_first_row As Integer, salaries_last_row As Integer
-
-    Dim offset_row As Integer, offset_negotiated_column As Integer
-    Dim i As Integer
-
-    salaries_sheet_name = "Salary Calculations"
-    salaries_actual_column = 9
-    salaries_negotiated_column = 14
-    salaries_first_row = 5
-    salaries_last_row = 10
-
-    offset_row = 9
-    offset_negotiated_column = 2
-
-    With wkb.Worksheets(sheet_name)
-        .Cells(start_row, start_column).Formula = firstArmSname                             'name of the worksheet where procedures are priced
-        .Cells(start_row, start_column).Offset(1, 0).Formula = "='Budget Summary'!E7"       'study type
-        .Cells(start_row, start_column).Offset(2, 0).Formula = "='Budget Summary'!C14"      'department fee
-        .Cells(start_row, start_column).Offset(3, 0).Formula = "='Budget Summary'!C15"      'indirect rate
-        .Cells(start_row, start_column).Offset(4, 0).Value = 0.05                           'inflation rate
-        .Cells(start_row, start_column).Offset(5, 0).Value = 3                              'inflation period for all other than for CRC salary
-        .Cells(start_row, start_column).Offset(6, 0).Value = 3                              'inflation period for CRC salary
-        .Cells(start_row, start_column).Offset(7, 0).Value = "N"                            'flag to include effort
-        
-        For i = 0 To salaries_last_row - salaries_first_row
-            .Cells(start_row, start_column).Offset(offset_row, 0).Formula = "=" _
-                                & wkb.Worksheets(salaries_sheet_name).Cells(salaries_first_row + i, salaries_actual_column).Address( _
-                                RowAbsolute:=False, ColumnAbsolute:=False, external:=True)    'current actual rate
-            .Cells(start_row, start_column).Offset(offset_row, offset_negotiated_column).Formula = "=" _
-                                & wkb.Worksheets(salaries_sheet_name).Cells(salaries_first_row + i, salaries_negotiated_column).Address( _
-                                RowAbsolute:=False, ColumnAbsolute:=False, external:=True) 'negotiated rate
-            
-            offset_row = offset_row + 1
-        Next i
     End With
 
 End Sub
@@ -1106,14 +940,14 @@ Private Sub get_arm_effort_summary(wkb As Workbook, _
         .Cells(destination_sheet_cur_row, 2).Formula = "=" & Cells(arm_name_row, 2).Address(RowAbsolute:=True, ColumnAbsolute:=True)
                 
         'add roles and rates
-        '=CONCAT("Total PI Effort, hours | ", DOLLAR('Budget_Details_Template'!$AJ$22),"/hr")
-        '=CONCAT("Total CRC Effort, hours | ", DOLLAR('Budget_Details_Template'!$AJ$23),"/hr")
-        '=CONCAT("of Total CRC Effort Directly Budgeted, hours | ", DOLLAR('Budget_Details_Template'!$AJ$23),"/hr")
-        '=CONCAT("of Total CRC Effort Indirectly Budgeted (Budget Surplus/Deficit), hours | ", DOLLAR('Budget_Details_Template'!$AJ$23),"/hr")
-        '=CONCAT("Total NP/Research Nurse Effort, hours | ", DOLLAR('Budget_Details_Template'!$AJ$24),"/hr")
-        '=CONCAT("Total PPM Effort, hours, | ", DOLLAR('Budget_Details_Template'!$AJ$25),"/hr")
-        '=CONCAT("Total Lead CRC Effort, hours | ", DOLLAR('Budget_Details_Template'!$AJ$26),"/hr")
-        '=CONCAT("Total Post Award Effort, hours | ", DOLLAR('Budget_Details_Template'!$AJ$27),"/hr")
+        '=CONCAT("Total PI Effort, hours | ", DOLLAR('Arm_Template'!$AJ$22),"/hr")
+        '=CONCAT("Total CRC Effort, hours | ", DOLLAR('Arm_Template'!$AJ$23),"/hr")
+        '=CONCAT("of Total CRC Effort Directly Budgeted, hours | ", DOLLAR('Arm_Template'!$AJ$23),"/hr")
+        '=CONCAT("of Total CRC Effort Indirectly Budgeted (Budget Surplus/Deficit), hours | ", DOLLAR('Arm_Template'!$AJ$23),"/hr")
+        '=CONCAT("Total NP/Research Nurse Effort, hours | ", DOLLAR('Arm_Template'!$AJ$24),"/hr")
+        '=CONCAT("Total PPM Effort, hours, | ", DOLLAR('Arm_Template'!$AJ$25),"/hr")
+        '=CONCAT("Total Lead CRC Effort, hours | ", DOLLAR('Arm_Template'!$AJ$26),"/hr")
+        '=CONCAT("Total Post Award Effort, hours | ", DOLLAR('Arm_Template'!$AJ$27),"/hr")
         
         .Cells(destination_sheet_cur_row + 1, 2).Formula = "=CONCAT(" & Chr(34) & "Total PI Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
             & Cells(first_inflated_rate_row, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
@@ -1167,266 +1001,18 @@ Private Sub get_arm_effort_summary(wkb As Workbook, _
     End With
 End Sub
 
-'this function collects assumptions used to calculate a sheet and writes them to a cell
-'Chr(32) - space
-'Chr(34) - "
-'Chr(36) - $
-'Chr(37) - %
-'Chr(46) - .
-'Chr(59) - ;
-Private Sub get_assumptions_summary(wkb As Workbook, destination_sheet_name As String, source_sheet_name As String, destination_sheet_cur_row As Integer, source_sheet_start_row As Integer, source_sheet_start_col As Integer)
-    
-    Dim negotiated_rate_col_shift As Integer 'column offset of negotiated rates from actual rates
-    
-    With wkb.Worksheets(destination_sheet_name)
-        
-'        If source_sheet_name Like "Budget_Details*" Then
-'            negotiated_rate_col_shift = 3
-'        Else
-'            negotiated_rate_col_shift = 2
-'        End If
-        
-        negotiated_rate_col_shift = 2
-        
-        .Cells(destination_sheet_cur_row, 14).Formula = "=CONCAT(" _
-        & "," & Chr(34) & "1) " & Chr(34) & "," & "'" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 1, source_sheet_start_col).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "2) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 2, source_sheet_start_col).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "0" & Chr(37) & Chr(34) & ")," & Chr(34) & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "3) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 3, source_sheet_start_col).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "0" & Chr(37) & Chr(34) & ")," & Chr(34) & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "4) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 4, source_sheet_start_col).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "0" & Chr(37) & Chr(34) & ")," & Chr(34) & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "5) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 5, source_sheet_start_col).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(34) & ")," & Chr(34) & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "6) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 6, source_sheet_start_col).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(34) & ")," & Chr(34) & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "7) " & Chr(34) & "," & "'" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 7, source_sheet_start_col).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "8) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 9, source_sheet_start_col + negotiated_rate_col_shift).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "00" & Chr(34) & ")," & Chr(34) & Chr(36) & Chr(47) & "hr" & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "9) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 10, source_sheet_start_col + negotiated_rate_col_shift).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "00" & Chr(34) & ")," & Chr(34) & Chr(36) & Chr(47) & "hr" & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "10) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 11, source_sheet_start_col + negotiated_rate_col_shift).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "00" & Chr(34) & ")," & Chr(34) & Chr(36) & Chr(47) & "hr" & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "11) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 12, source_sheet_start_col + negotiated_rate_col_shift).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "00" & Chr(34) & ")," & Chr(34) & Chr(36) & Chr(47) & "hr" & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "12) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 13, source_sheet_start_col + negotiated_rate_col_shift).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "00" & Chr(34) & ")," & Chr(34) & Chr(36) & Chr(47) & "hr" & Chr(59) & Chr(32) & Chr(34) _
-        & "," & Chr(34) & "13) " & Chr(34) & "," & "TEXT('" & source_sheet_name & "'!" & Cells(source_sheet_start_row + 14, source_sheet_start_col + negotiated_rate_col_shift).Address(RowAbsolute:=True, ColumnAbsolute:=True) & "," & Chr(34) & "0" & Chr(46) & "00" & Chr(34) & ")," & Chr(34) & Chr(36) & Chr(47) & "hr" & Chr(34) _
-        & ")"
-                
-                
-    End With
-End Sub
-
-'this function builds a hlookup_string
-Private Function hlookup_string(wkb As Workbook, source_sheet_name As String, reference_visit_column As Integer, _
-                            visit_names_row As Integer, visit_names_start_column As Integer, visit_names_end_column As Integer, _
-                            number_of_added_procedures As Integer, original_row_shift As Integer, ByVal default_input As String, _
-                            formula_type As Integer)
-'type 1
-'=IF(OR(AJ$35="",SUM('Budget_Details_A_Esc_1'!$AJ$172:$EP$172)=0),
-'    0,
-'    IF(ISNA(MATCH(AJ$35,'Budget_Details_A_Esc_1'!$AJ$35:$EP$35,0)),
-'       "visit NOT found; input manually",
-'       INDEX('Budget_Details_A_Esc_1'!$AJ$172:$EP$172,MATCH(AJ$35,'Budget_Details_A_Esc_1'!$AJ$35:$EP$35,0))
-'   )
-')
-
-'type 2
-'=IF(OR(AJ$35="", ISNA(MATCH(AJ$35,'Budget_Details_A_Esc_1'!$AJ$35:$EP$35,0))),
-'    AJ$172*$AK$22,
-'    IF(AJ$172<>INDEX('Budget_Details_A_Esc_1'!$AJ$175:$EP$175,MATCH(AJ$35,'Budget_Details_A_Esc_1'!$AJ$35:$EP$35,0)),
-'        AJ$172*$AK$22,
-'        INDEX('Budget_Details_A_Esc_1'!$AJ$177:$EP$177,MATCH(AJ$35,'Budget_Details_A_Esc_1'!$AJ$35:$EP$35,0))
-'    )
-')
-
-'type 3
-
-'=IF(OR(EE$37="", ISNA(MATCH(EE$37,'Budget_Details_Arm_1'!$AM$37:$DB$37,0))),
-'    "",
-'    IF(EE$221<>INDEX('Budget_Details_Arm_1'!$AM$221:$DB$221,MATCH(EE$37,'Budget_Details_Arm_1'!$AM$37:$DB$37,0)),
-'        "total for " & EE$36 & " visit on first arm is " & DOLLAR(INDEX('Budget_Details_Arm_1'!$AM$221:$DB$221,MATCH(EE$37,'Budget_Details_Arm_1'!$AM$37:$DB$37,0)), 2) & "; totals must match ",
-'        ""
-'    )
-')
-
-    Dim lookup_visit_name_cell_string, lookup_segment_and_visit_name_cell_string As String
-    Dim visit_names_source_range_string, segment_and_visit_names_source_range_string As String
-    Dim values_source_range_string As String
-    Dim lookup_effort_cell_string, lookup_totals_cell_string As String
-    Dim values_source_effort_range_string As String
-    Dim lookup_totals_formula_on_first_arm As String
-    
-    Dim formula_string As String
-    
-    lookup_visit_name_cell_string = Cells(visit_names_row, reference_visit_column).Address(ColumnAbsolute:=False)
-    
-    With wkb.Sheets(source_sheet_name)
-
-        visit_names_source_range_string = .Range(.Cells(visit_names_row, visit_names_start_column), .Cells(visit_names_row, visit_names_end_column)).Address(external:=True)
-
-        values_source_range_string = .Range(.Cells(visit_names_row + original_row_shift + number_of_added_procedures, visit_names_start_column), _
-                                            .Cells(visit_names_row + original_row_shift + number_of_added_procedures, visit_names_end_column)).Address(external:=True)
-    End With
-                                    
-    Select Case formula_type
-    
-        Case 1
-    
-            formula_string = "=IF(OR(" & lookup_visit_name_cell_string & "="""", " & "SUM(" & values_source_range_string & ")=0)," & Chr(10) _
-                                    & String(4, Chr(32)) & "0," & Chr(10) _
-                                    & String(4, Chr(32)) & "IF(ISNA(MATCH(" & lookup_visit_name_cell_string & "," & visit_names_source_range_string & " ,0))," & Chr(10) _
-                                        & String(8, Chr(32)) & default_input & "," & Chr(10) _
-                                        & String(8, Chr(32)) & "INDEX(" & values_source_range_string & ",MATCH(" & lookup_visit_name_cell_string & "," & visit_names_source_range_string & " ,0))" & Chr(10) _
-                                    & String(4, Chr(32)) & ")" & Chr(10) _
-                                & ")"
-        
-        Case 2
-            
-            lookup_effort_cell_string = Cells(visit_names_row + original_row_shift - 2, reference_visit_column).Address(ColumnAbsolute:=False)
-            
-            With wkb.Sheets(source_sheet_name)
-                values_source_effort_range_string = .Range(.Cells(visit_names_row + original_row_shift + number_of_added_procedures - 2, visit_names_start_column), _
-                                                           .Cells(visit_names_row + original_row_shift + number_of_added_procedures - 2, visit_names_end_column)).Address(external:=True)
-            End With
-
-            
-            formula_string = "=IF(OR(" & lookup_visit_name_cell_string & "="""", " & _
-                                    "ISNA(MATCH(" & lookup_visit_name_cell_string & "," & visit_names_source_range_string & " ,0)))," & Chr(10) _
-                                    & String(4, Chr(32)) & default_input & "," & Chr(10) _
-                                    & String(4, Chr(32)) & "IF(" & lookup_effort_cell_string & "<>INDEX(" & values_source_effort_range_string & _
-                                    ",MATCH(" & lookup_visit_name_cell_string & "," & visit_names_source_range_string & " ,0))" & "," & Chr(10) _
-                                        & String(8, Chr(32)) & default_input & "," & Chr(10) _
-                                        & String(8, Chr(32)) & "INDEX(" & values_source_range_string & ",MATCH(" & lookup_visit_name_cell_string & "," & visit_names_source_range_string & " ,0))" & Chr(10) _
-                                    & String(4, Chr(32)) & ")" & Chr(10) _
-                                & ")"
-        Case 3
-            lookup_segment_and_visit_name_cell_string = Cells(visit_names_row + 1, reference_visit_column).Address(ColumnAbsolute:=False)
-            lookup_totals_cell_string = Cells(visit_names_row + original_row_shift, reference_visit_column).Address(ColumnAbsolute:=False)
-            
-            With wkb.Sheets(source_sheet_name)
-                segment_and_visit_names_source_range_string = .Range(.Cells(visit_names_row + 1, visit_names_start_column), .Cells(visit_names_row + 1, visit_names_end_column)).Address(external:=True)
-
-                values_source_range_string = .Range(.Cells(visit_names_row + original_row_shift + number_of_added_procedures, visit_names_start_column), _
-                                                    .Cells(visit_names_row + original_row_shift + number_of_added_procedures, visit_names_end_column)).Address(external:=True)
-            End With
-            
-            lookup_totals_formula_on_first_arm = "INDEX(" & values_source_range_string & ",MATCH(" & lookup_segment_and_visit_name_cell_string & _
-                                                "," & segment_and_visit_names_source_range_string & " ,0))"
-            
-            formula_string = "=IF(OR(" & lookup_segment_and_visit_name_cell_string & "="""", " & _
-                                    "ISNA(MATCH(" & lookup_segment_and_visit_name_cell_string & "," & segment_and_visit_names_source_range_string & " ,0)))," & Chr(10) _
-                                    & String(4, Chr(32)) & default_input & "," & Chr(10) _
-                                    & String(4, Chr(32)) & "IF(" & lookup_totals_cell_string & "<>" & lookup_totals_formula_on_first_arm & "," & Chr(10) _
-                                        & String(8, Chr(32)) & """total for """"""&" & lookup_visit_name_cell_string & "&"""""" visit on first arm is ""&" _
-                                                                & "DOLLAR(" & lookup_totals_formula_on_first_arm & ", 2)&" & """; totals must match """ & "," & Chr(10) _
-                                        & String(8, Chr(32)) & default_input & Chr(10) _
-                                    & String(4, Chr(32)) & ")" & Chr(10) _
-                                & ")"
-    End Select
-                            
-    hlookup_string = formula_string
-
-End Function
-
-Private Sub add_hlookup_logic(wkb As Workbook, destination_sheet_name As String, source_sheet_name As String, _
-                            visit_names_row As Integer, first_visit_name_column As Integer, total_number_of_visits As Integer, _
-                            formula_row As Integer, formula_column As Integer, total_number_of_added_procedures As Integer, _
-                            number_of_hlookup_formulas As Integer, step_between_hlookup_formulas As Integer)
-                            
-    Dim i As Integer
-    Dim formula1_visit_not_found_input, formula2_visit_not_found_input, formula3_visit_not_found_input As String
-    Dim original_row_shift As Integer
-    Dim row_negotiated_rate_pi, column_negotiated_rate_pi As Integer
-    Dim row_copy_range_start, row_copy_range_end As Integer
-    Dim column_copy_source_range, column_copy_destination_range As Integer
-    
-    row_negotiated_rate_pi = 23
-    column_negotiated_rate_pi = 35
-    
-    
-    formula1_visit_not_found_input = """visit NOT found; input manually"""
-    formula3_visit_not_found_input = """"""
-    
-    original_row_shift = formula_row - visit_names_row
-    
-    row_copy_range_start = formula_row
-    
-    With wkb.Worksheets(destination_sheet_name)
-    
-        For i = 1 To number_of_hlookup_formulas
-            
-            'add hlookup logic to one row - hours - formula type 1
-            .Cells(formula_row, formula_column).Formula2 = hlookup_string(wkb, source_sheet_name, formula_column, _
-                            visit_names_row, first_visit_name_column, first_visit_name_column + total_number_of_visits, _
-                            total_number_of_added_procedures, original_row_shift, formula1_visit_not_found_input, 1)
-                            
-                            
-            formula2_visit_not_found_input = .Cells(formula_row, formula_column).Address(ColumnAbsolute:=False) & "*" & _
-                                             .Cells(row_negotiated_rate_pi + i - 1, column_negotiated_rate_pi).Address
-
-            'add hlookup logic to one row - negotiated - formula type 2
-            .Cells(formula_row + 2, formula_column).Formula2 = hlookup_string(wkb, source_sheet_name, formula_column, _
-                            visit_names_row, first_visit_name_column, first_visit_name_column + total_number_of_visits, _
-                            total_number_of_added_procedures, original_row_shift + 2, formula2_visit_not_found_input, 2)
-
-            formula_row = formula_row + step_between_hlookup_formulas
-            original_row_shift = original_row_shift + step_between_hlookup_formulas
-        
-        Next i
-    
-    End With
-    
-    row_copy_range_end = formula_row + 2 - step_between_hlookup_formulas
-    column_copy_source_range = first_visit_name_column
-    column_copy_destination_range = column_copy_source_range + 1
-   
-'    'copy/paste effort formulas to the other column
-'    Call copy_paste_hlookup_logic(wkb, destination_sheet_name, _
-'                                  row_copy_range_start, column_copy_source_range, _
-'                                  row_copy_range_end, column_copy_destination_range)
-                                  
-    formula_row = row_copy_range_end + 38
-    
-     With wkb.Worksheets(destination_sheet_name)
-        'add hlookup logic - compare totals - formula type 3
-        .Cells(formula_row, formula_column).Formula2 = hlookup_string(wkb, source_sheet_name, formula_column, _
-                                visit_names_row, first_visit_name_column, first_visit_name_column + total_number_of_visits, _
-                                total_number_of_added_procedures, original_row_shift + 36, formula3_visit_not_found_input, 3)
-    End With
-        
-'    'copy/paste totals check formula to the other column
-'    Call copy_paste_hlookup_logic(wkb, destination_sheet_name, _
-'                                  formula_row, formula_column, _
-'                                  formula_row, formula_column + 1)
-    
-End Sub
-
-'this function copy/pastes formulas on a sheet from source to destination
-Private Sub copy_paste_hlookup_logic(source As Range, destination As Range)
-
-    source.Copy
-    destination.PasteSpecial Paste:=xlPasteFormulas
-    Application.CutCopyMode = False 'Clears Excel Cut/Copy
-
-End Sub
-
-'this function copy/pastes formulas on a sheet from source to destination
-Private Sub copy_paste_vlookup_logic(wkb As Workbook, sheet_name As String, _
-                                    source_row As Integer, left_source_column As Integer, right_source_column As Integer, _
-                                    destination_row As Integer, destination_column As Integer, _
-                                    destination_number_of_rows As Integer)
-        
-    With wkb.Worksheets(sheet_name)
-        .Range(.Cells(source_row, left_source_column), .Cells(source_row, right_source_column)).Copy
-        .Range(.Cells(destination_row, destination_column), .Cells(destination_row, destination_column).Offset(destination_number_of_rows)).PasteSpecial Paste:=xlPasteFormulas
-        Application.CutCopyMode = False 'Clears Excel Cut/Copy
-    End With
-End Sub
-
 'this function deletes child rows from arms on the billing grid
 Private Sub delete_child_rows(currSheet As Worksheet, firstRow As Integer, lastRow As Integer)
 
-    Dim r       As Integer
+    Dim R       As Integer
     Dim Text    As String
 
     With currSheet
-        For r = firstRow To lastRow
-            Text = Trim(.Cells(r, 1).Value)
+        For R = firstRow To lastRow
+            Text = Trim(.Cells(R, 1).Value)
             If Left(Text, 1) = "-" Then
-                .Range("A" & r).EntireRow.Delete
-                r = r - 1
+                .Range("A" & R).EntireRow.Delete
+                R = R - 1
             End If
         Next
     End With
@@ -1509,68 +1095,6 @@ Private Sub protect_sheet(ws As Worksheet)
 
 End Sub
 
-'this function adds groups of rows to "Bundled Rates" sheet and connects procedures from the first arm with it,
-'creating a consistent place for procedure details that require more than one CPT Code
-Private Sub connect_arm_w_bundled_rates_sheet( _
-                                                wkb As Workbook, _
-                                                bundledRates_sheetName As String, _
-                                                budgetDetails_sheetName As String, _
-                                                numberOfProcedures As Integer, _
-                                                budgetDetails_firstProcedureRow As Integer, _
-                                                budgetDetails_procedureColumn As Integer, _
-                                                budgetDetails_otherCostColumn As Integer, _
-                                                bundledRates_firstProcedureRow As Integer, _
-                                                bundledRates_firstBundledCostRow As Integer, _
-                                                bundledRates_nextProcedureNumberOfRowsJump As Integer, _
-                                                bundledRates_procedureColumn As Integer, _
-                                                bundledRates_bundledCostColumn As Integer _
-                                                )
-    Dim i As Integer
-    Dim budgetDetails_currentProcedureNameReference As String
-    Dim bundleRates_currentProcedureNameReference As String
-    Dim bundleRates_currentProcedureBundledCostReference As String
-                                                    
-   'add groups of rows
-    With wkb.Sheets(bundledRates_sheetName)
-        'copy a set of template rows
-        .Range(.Cells(bundledRates_firstProcedureRow - 1, 1), .Cells(bundledRates_firstBundledCostRow, 1)).EntireRow.Copy
-        
-        'skip 10 sets of bundled rate rows reserved for manual entry
-        bundledRates_firstProcedureRow = bundledRates_firstProcedureRow + 10 * bundledRates_nextProcedureNumberOfRowsJump
-        bundledRates_firstBundledCostRow = bundledRates_firstBundledCostRow + 10 * bundledRates_nextProcedureNumberOfRowsJump
-        
-        'insert all sets that connect to the 1st arm
-        .Range(.Cells(bundledRates_firstProcedureRow - 1, 1), .Cells(bundledRates_firstProcedureRow - 1 + bundledRates_nextProcedureNumberOfRowsJump * numberOfProcedures - 1, 1)).EntireRow.Insert Shift:=xlDown
-        
-        'remove the last template set
-        .Range(.Cells(bundledRates_firstProcedureRow - 1 + bundledRates_nextProcedureNumberOfRowsJump * numberOfProcedures, 1), _
-                .Cells(bundledRates_firstProcedureRow - 1 + bundledRates_nextProcedureNumberOfRowsJump * (numberOfProcedures + 1), 1)).EntireRow.Delete
-        
-    End With
-
-    'connect procedures and costs between two sheets
-    For i = 0 To numberOfProcedures - 1
-    
-        budgetDetails_currentProcedureNameReference = "'" & budgetDetails_sheetName & "'!" & Cells(budgetDetails_firstProcedureRow + i, budgetDetails_procedureColumn).Address(RowAbsolute:=False, ColumnAbsolute:=False)
-        bundleRates_currentProcedureNameReference = "'" & bundledRates_sheetName & "'!" & Cells(bundledRates_firstProcedureRow + i * bundledRates_nextProcedureNumberOfRowsJump, bundledRates_procedureColumn).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-        
-        bundleRates_currentProcedureBundledCostReference = "'" & bundledRates_sheetName & "'!" & _
-                                                    Cells(bundledRates_firstBundledCostRow + i * bundledRates_nextProcedureNumberOfRowsJump, bundledRates_bundledCostColumn).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-    
-        With wkb.Sheets(bundledRates_sheetName).Cells(bundledRates_firstProcedureRow + i * bundledRates_nextProcedureNumberOfRowsJump, bundledRates_procedureColumn)
-            .Formula = "=" & budgetDetails_currentProcedureNameReference
-            .Interior.Color = xlNone
-        End With
-    
-        'default other cost to 0 if names of the procedures don't match
-        '=IF(O49='Bundled Rates'!$O$27,'Bundled Rates'!$W$38,0)
-        wkb.Sheets(budgetDetails_sheetName).Cells(budgetDetails_firstProcedureRow + i, budgetDetails_otherCostColumn).Formula = _
-                "=IF(" & Cells(budgetDetails_firstProcedureRow + i, budgetDetails_procedureColumn).Address(RowAbsolute:=False, ColumnAbsolute:=False) & _
-                "=" & bundleRates_currentProcedureNameReference & "," & bundleRates_currentProcedureBundledCostReference & ",0)"
-
-    Next
-        
-End Sub
 
 ' this sub sets workbook's AutoSave feature
 Private Sub SetWorkbookAutoSave(wb As Workbook, ByVal EnableAutoSave As Boolean)

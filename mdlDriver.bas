@@ -7,12 +7,52 @@ Sub AddAuditFormula(wsDriver As Worksheet)
 
 End Sub
 
+Sub AddArmName(ws As Worksheet, armName As String)
+
+    Dim grid As New clsGrid
+    grid.MapSheet ws
+    
+    ws.Cells(grid.row_armName, grid.column_onCoreProcedures).Value = armName
+
+End Sub
+
+Sub UpdateArmNameDependentAndDriver(wsDriver As Worksheet, Optional armName As String = "default")
+    
+    Dim msg As String
+    Dim position As Integer
+    Dim grid As New clsGrid
+    grid.MapSheet wsDriver
+    
+    ' If the name is already in the cell, get this name
+    If armName = "default" Then
+        armName = wsDriver.Cells(grid.row_armName, grid.column_onCoreProcedures).Value
+        position = InStr(1, armName, Chr(10))
+        
+        If position > 0 Then armName = Left(armName, position - 1)
+    End If
+    
+    msg = armName & Chr(10) & "Dependent: No | Driver: Self"
+
+    ' Find the position of the first line break (Chr(10))
+    position = InStr(1, msg, Chr(10))
+    
+    With wsDriver.Cells(grid.row_armName, grid.column_onCoreProcedures)
+        .Value = msg
+        .Font.Bold = True
+        .WrapText = True
+        ' Unbold everything from the character right after Chr(10) to the end
+        .Characters(Start:=position + 1).Font.Bold = False
+    End With
+End Sub
+
 Sub MakeSheetDriver(wsDriver As Worksheet)
 'copy/paste values in sectionOne, sectionTwo, sectionThree and update AuditFormula
 
     Dim grid As New clsGrid
     grid.MapSheet wsDriver
     Dim i As Integer
+
+    Call UpdateArmNameDependentAndDriver(wsDriver)
 
     With wsDriver
         'section one
@@ -40,7 +80,7 @@ Sub MakeSheetDriver(wsDriver As Worksheet)
         Next i
         
         'section three
-        For i = 0 To 5
+        For i = 0 To 8
             Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 3 * i, grid.column_firstVisit), grid)
             Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 2 + 3 * i, grid.column_firstVisit), grid)
         Next i
@@ -55,9 +95,9 @@ End Sub
 Private Sub OverwriteSectionOne(curRng As Range, grid As clsGrid)
     
     With curRng.Parent
-        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(grid.row_lastOncoreProcedure, curRng.Column)))
-        Call mdlFormulas.OverwriteFormulas(.Range(.Cells(grid.row_lastOncoreProcedure + 2, curRng.Column), _
-                                            .Cells(grid.row_lastProcedure, curRng.Column)))
+        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(grid.row_lastOncoreProcedurePlus1 - 1, curRng.Column)))
+        Call mdlFormulas.OverwriteFormulas(.Range(.Cells(grid.row_lastOncoreProcedurePlus1 + 1, curRng.Column), _
+                                            .Cells(grid.row_lastProcedurePlus1 - 1, curRng.Column)))
     End With
 
 End Sub
@@ -65,7 +105,9 @@ End Sub
 Private Sub OverwriteSectionThree(curRng As Range, grid As clsGrid)
     
     With curRng.Parent
-        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(curRng.Row, grid.column_lastVisit)))
+        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(curRng.Row, grid.column_lastVisitPlus1 - 1)))
     End With
 
 End Sub
+
+

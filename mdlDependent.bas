@@ -3,11 +3,50 @@ Option Explicit
 
 Sub MakeSheetDependent(wsDriver As Worksheet, wsDependent As Worksheet)
 
+    Call UpdateArmNameDependentAndDriver(wsDependent, wsDriver.Name)
     Call AddLookupsSectionOne(wsDriver, wsDependent)
     Call AddLookupsSectionTwo(wsDriver, wsDependent)
     Call AddLookupsSectionThree(wsDriver, wsDependent)
     Call AddAuditFormula(wsDriver, wsDependent)
 
+End Sub
+
+Sub AddArmName(ws As Worksheet, armName As String)
+
+    Dim grid As New clsGrid
+    grid.MapSheet ws
+    
+    ws.Cells(grid.row_armName, grid.column_onCoreProcedures).Value = armName
+
+End Sub
+
+Sub UpdateArmNameDependentAndDriver(wsDependent As Worksheet, driverName As String, Optional armName As String = "default")
+    
+    Dim msg As String
+    Dim position As Integer
+    Dim grid As New clsGrid
+    grid.MapSheet wsDependent
+    
+    ' If the name is already in the cell, get this name
+    If armName = "default" Then
+        armName = wsDependent.Cells(grid.row_armName, grid.column_onCoreProcedures).Value
+        position = InStr(1, armName, Chr(10))
+        
+        If position > 0 Then armName = Left(armName, position - 1)
+    End If
+    
+    msg = armName & Chr(10) & "Dependent: Yes | Driver: '" & driverName & "' sheet"
+
+    ' Find the position of the first line break (Chr(10))
+    position = InStr(1, msg, Chr(10))
+    
+    With wsDependent.Cells(grid.row_armName, grid.column_onCoreProcedures)
+        .Value = msg
+        .Font.Bold = True
+        .WrapText = True
+        ' Unbold everything from the character right after Chr(10) to the end
+        .Characters(Start:=position + 1).Font.Bold = False
+    End With
 End Sub
 
 Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet)
@@ -44,7 +83,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
     Dim procedureNotFoundOutput_sponsorRate As String
     Dim procedureNotFoundOutput_oncoreComments As String
     
-    blankProcedureOutput_chargemasters = "'wbk - backend inputs & calcs'!$B$9"
+    blankProcedureOutput_chargemasters = "'wbk - backend inputs & calcs'!$B$149"
     
     defaultOutput_chargemasters = Chr(34) & Chr(34)
     defaultOutput_sponsorProcedures = Chr(34) & Chr(34)
@@ -80,7 +119,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_chargemaster, _
                                         blankProcedureOutput_chargemasters, _
                                         defaultOutput_chargemasters, _
@@ -93,7 +132,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_sponsorProcedures, _
                                         defaultOutput_sponsorProcedures, _
                                         defaultOutput_sponsorProcedures, _
@@ -106,7 +145,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_intrBdgtComments, _
                                         defaultOutput_comments, _
                                         defaultOutput_comments, _
@@ -119,7 +158,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_cptCode, _
                                         defaultOutput_cptCode, _
                                         defaultOutput_cptCode, _
@@ -132,7 +171,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_procedureId, _
                                         defaultOutput_procedureId, _
                                         defaultOutput_procedureId, _
@@ -145,7 +184,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_piEffort, _
                                         defaultOutput_piMins, _
                                         defaultOutput_piMins, _
@@ -158,7 +197,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_crcEffort, _
                                         defaultOutput_crcMins, _
                                         defaultOutput_crcMins, _
@@ -171,7 +210,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_nurseEffort, _
                                         defaultOutput_nurseMins, _
                                         defaultOutput_nurseMins, _
@@ -184,7 +223,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
 
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_sponsorRate, _
                                         defaultOutput_sponsorRate, _
                                         defaultOutput_sponsorRate, _
@@ -197,14 +236,14 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
         
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
-                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedure + 1, _
+                                        driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_onCoreComments, _
                                         defaultOutput_oncoreComments, _
                                         defaultOutput_oncoreComments, _
                                         procedureNotFoundOutput_oncoreComments)
         
         'oncore comments must not be populated beyond dependentGrid.row_lastOncoreProcedure
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedure, curRng.Column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedurePlus1 - 1, curRng.Column)))
         
     End With
 End Sub
@@ -212,9 +251,9 @@ End Sub
 Private Sub CopyPasteSectionOne(curRng As Range, dependentGrid As clsGrid)
     
     With curRng.Parent
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedure, curRng.Column)))
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(dependentGrid.row_lastOncoreProcedure + 2, curRng.Column), _
-                                            .Cells(dependentGrid.row_lastProcedure, curRng.Column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedurePlus1 - 1, curRng.Column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(dependentGrid.row_lastOncoreProcedurePlus1 + 1, curRng.Column), _
+                                            .Cells(dependentGrid.row_lastProcedurePlus1 - 1, curRng.Column)))
     End With
 
 End Sub
@@ -311,7 +350,7 @@ Private Sub AddLookupsSectionThree(wsDriver As Worksheet, wsDependent As Workshe
 
     visitNotFoundOutput_hours = """visit NOT found; input manually"""
 
-    For i = 0 To 5
+    For i = 0 To 8
 
         With wsDependent
         
@@ -320,24 +359,24 @@ Private Sub AddLookupsSectionThree(wsDriver As Worksheet, wsDependent As Workshe
             curRng.Formula2 = _
                         mdlFormulas.BuildVisitAnchorFormula(wsDriver, _
                         dependentGrid.row_oncoreVisits, dependentGrid.column_firstVisit, _
-                        driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisit + 1, _
+                        driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisitPlus1, _
                         driverGrid.row_firstAdminEffort + 3 * i, dependentGrid.row_firstAdminEffort + 3 * i, _
                         defaultOutput_hours, visitNotFoundOutput_hours, _
                         1)
         
-            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisit)))
+            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisitPlus1 - 1)))
         
             Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 2 + 3 * i, dependentGrid.column_firstVisit)
 
             curRng.Formula2 = _
                         mdlFormulas.BuildVisitAnchorFormula(wsDriver, _
                         dependentGrid.row_oncoreVisits, dependentGrid.column_firstVisit, _
-                        driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisit + 1, _
+                        driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisitPlus1, _
                         driverGrid.row_firstAdminEffort + 2 + 3 * i, dependentGrid.row_firstAdminEffort + 2 + 3 * i, _
                         defaultOutput_sponsorRate, defaultOutput_sponsorRate, _
                         2)
         
-            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisit)))
+            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisitPlus1 - 1)))
 
         
         End With

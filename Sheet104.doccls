@@ -1,0 +1,18 @@
+﻿Option Explicit
+
+' A.1. Triggers UpdateStrikethrough Sub when user switches to this sheet
+Private Sub Worksheet_Activate()
+    mdlInvAdmin.UpdateStrikethrough ActiveSheet
+End Sub
+
+' A.2. Triggers UpdateStrikethrough Sub when calculations happen while viewing this sheet
+Private Sub Worksheet_Calculate()
+    ' Abort if the user is working on a different sheet
+    If Me.Name <> ActiveSheet.Name Then Exit Sub
+    
+    mdlInvAdmin.UpdateStrikethrough ActiveSheet
+End Sub
+
+Private Sub Worksheet_Change(ByVal target As Range)
+    mdlSponsRateCmntInvAdmin.ClearAndAddComment target
+End Sub

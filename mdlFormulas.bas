@@ -10,20 +10,20 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
                                         ByVal defaultOutput As String, ByVal visitNotFoundOutput As String, _
                                         formulaType As Integer)
 'type 1
-'=IF(OR(Q$9="", SUM(Budget_Details_EMZ!$P$104:$BS$104)=0),
+'=IF(OR(Q$9="", SUM(Arm_EMZ!$P$104:$BS$104)=0),
 '    0,
-'    IF(ISNA(MATCH(Q$9,Budget_Details_EMZ!$P$9:$BS$9,0)),
+'    IF(ISNA(MATCH(Q$9,Arm_EMZ!$P$9:$BS$9,0)),
 '        "visit NOT found; input manually",
-'        INDEX(Budget_Details_EMZ!$P$104:$BS$104, MATCH(Q$9,Budget_Details_EMZ!$P$9:$BS$9,0))
+'        INDEX(Arm_EMZ!$P$104:$BS$104, MATCH(Q$9,Arm_EMZ!$P$9:$BS$9,0))
 '    )
 ')
 
 'type 2
-'=IF(OR(Q$9="",ISNA(MATCH(Q$9,Budget_Details_EMZ!$P$9:$BS$9,0))),
+'=IF(OR(Q$9="",ISNA(MATCH(Q$9,Arm_EMZ!$P$9:$BS$9,0))),
 '    "",
-'    IF(INDEX(Budget_Details_EMZ!$P$106:$BS$106,MATCH(Q$9,Budget_Details_EMZ!$P$9:$BS$9,0))="",
+'    IF(INDEX(Arm_EMZ!$P$106:$BS$106,MATCH(Q$9,Arm_EMZ!$P$9:$BS$9,0))="",
 '        "",
-'        INDEX(Budget_Details_EMZ!$P$106:$BS$106,MATCH(Q$9,Budget_Details_EMZ!$P$9:$BS$9,0))
+'        INDEX(Arm_EMZ!$P$106:$BS$106,MATCH(Q$9,Arm_EMZ!$P$9:$BS$9,0))
 '    )
 ')
 
@@ -112,20 +112,20 @@ Function BuildProcedureAnchorFormula(driverSheetName As String, dependentCurrPro
     'case 0
     '=IF(ISBLANK($F11),
     '    0,
-    '    IF(ISNA(MATCH(LEFT($F11,255),LEFT(Budget_Details_EMZ!$F$10:$F$97,255),0)),
+    '    IF(ISNA(MATCH(LEFT($F11,255),LEFT(Arm_EMZ!$F$10:$F$97,255),0)),
     '        "*input 6 of 6*",
-    '        INDEX(Budget_Details_EMZ!$M$10:$M$97, MATCH(LEFT($F11,255), LEFT(Budget_Details_EMZ!$F$10:$F$97,255), 0))
+    '        INDEX(Arm_EMZ!$M$10:$M$97, MATCH(LEFT($F11,255), LEFT(Arm_EMZ!$F$10:$F$97,255), 0))
     '    )
     ')
 
     'case ""
     '=IF(ISBLANK($F11),
     '    'wbk - backend inputs & calcs'!$B$9,
-    '    IF(ISNA(MATCH(LEFT($F11,255),LEFT(Budget_Details_EMZ!$F$10:$F$97,255),0)),
+    '    IF(ISNA(MATCH(LEFT($F11,255),LEFT(Arm_EMZ!$F$10:$F$97,255),0)),
     '        "*input 1 of 6*",
-    '        IF(INDEX(Budget_Details_EMZ!$C$10:$C$97, MATCH(LEFT($F11,255), LEFT( Budget_Details_EMZ!$F$10:$F$97,255), 0))=0,
+    '        IF(INDEX(Arm_EMZ!$C$10:$C$97, MATCH(LEFT($F11,255), LEFT( Arm_EMZ!$F$10:$F$97,255), 0))=0,
     '            "",
-    '            INDEX(Budget_Details_EMZ!$C$10:$C$97, MATCH(LEFT($F11,255), LEFT(Budget_Details_EMZ!$F$10:$F$97,255), 0))
+    '            INDEX(Arm_EMZ!$C$10:$C$97, MATCH(LEFT($F11,255), LEFT(Arm_EMZ!$F$10:$F$97,255), 0))
     '        )
     '    )
     ')
@@ -180,16 +180,16 @@ Function BuildAuditFormulaDynamic(wsDriver As Worksheet) As String
     'working formula
     '=LET(
     '  comment1, "=================== A1:ALM500 range within an arm we compare against, i.e. [arm]!A1:ALM500 ===================",
-    '  sourceRange, Budget_Details_EMZ!A1:ALM500,
+    '  sourceRange, Arm_EMZ!A1:ALM500,
     '  comment2, "=================== CONFIGURATION & SETUP ===================",
     '  targetRange, A1:ALK500,
     '  varianceMaxPercent, 0.01,
     '  varianceMaxValue, 100,
     '
     '  comment3, "=================== PART 1: TOTALS MISMATCH ENGINE ===================",
-    '  sourceSegmentRaw, Budget_Details_EMZ!Q8:BR8,
-    '  sourceVisitRaw, Budget_Details_EMZ!Q9:BR9,
-    '  sourceTotalsRaw, Budget_Details_EMZ!Q135:BR135,
+    '  sourceSegmentRaw, Arm_EMZ!Q8:BR8,
+    '  sourceVisitRaw, Arm_EMZ!Q9:BR9,
+    '  sourceTotalsRaw, Arm_EMZ!Q135:BR135,
     '  targetSegmentRaw, Q8:AT8,
     '  targetVisitRaw, Q9:AT9,
     '  targetTotalsRaw, Q135:AT135,
@@ -239,7 +239,7 @@ Function BuildAuditFormulaDynamic(wsDriver As Worksheet) As String
     f = f & "  segment, ""OnCore Segments"", " & Chr(10)
     f = f & "  visit, ""OnCore Visits"", " & Chr(10)
     f = f & "  sponsorTotals, ""Sponsor Totals"", " & Chr(10)
-    f = f & "  firstVisit, ""Cost"", " & Chr(10)
+    f = f & "  firstVisit, ""Budget Rate"", " & Chr(10)
     f = f & "  lastVisit, ""Row Totals"", " & Chr(10)
     f = f & "  variance, ""Variance"", " & Chr(10)
     f = f & "  intrBdgtTotals, ""Intr Bdgt Totals"", " & Chr(10)
@@ -289,7 +289,10 @@ Function BuildAuditFormulaDynamic(wsDriver As Worksheet) As String
     f = f & "  mismatchedVisits, FILTER(cleanSourceVisits, finalMask, ""None""), " & Chr(10)
     f = f & "  targetSheetName, " & Chr(34) & Chr(39) & wsDriver.Name & Chr(39) & Chr(34) & ", " & Chr(10)
     f = f & "  emoji , Unichar(9888) & Unichar(65039), " & Chr(10)
-    f = f & "  warningMessage, emoji & "" Discrepancies Found | Sponsor Final Budget Totals on '" & wsDriver.Name & "' sheet don't match current arm totals for the following visits:"", " & Chr(10)
+    f = f & "  warningMessage, emoji & "" Potential Discrepancies Found | Common visit totals such as at Screening, EOT, SFU, and FU must match across arms " _
+            & "if the procedures/costs are the same across multiple arms; other treatment phase visits with the same segment-visit name combinations don't have " _
+            & "to match. If the cost for Screening, EOT, SFU, and FU vary between arms, please contact the calendar builder with a request to add arm-specific " _
+            & "visits. The following visits on '" & wsDriver.Name & "' and the current arm have the same names and different 'Sponsor Final Budget Totals':"", " & Chr(10)
     f = f & "  mismatchFinalResult, IF(" & Chr(10)
     f = f & "    INDEX(mismatchedVisits, 1) = ""None"", " & Chr(10)
     f = f & "    """", " & Chr(10)

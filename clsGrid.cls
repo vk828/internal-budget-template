@@ -21,9 +21,9 @@ Public column_piEffort As Integer
 Public column_crcEffort As Integer
 Public column_nurseEffort As Integer
 Public column_sponsorRate As Integer
-Public column_cost As Integer
+Public column_budgetRate As Integer
 Public column_firstVisit As Integer
-Public column_lastVisit As Integer
+Public column_lastVisitPlus1 As Integer
 Public column_horizontalTotals As Integer
 Public column_onCoreComments As Integer
 
@@ -32,14 +32,18 @@ Public row_oncoreSegments As Integer
 Public row_oncoreVisits As Integer
 Public row_sponsorVisits As Integer
 Public row_firstProcedure As Integer
-Public row_lastOncoreProcedure As Integer
-Public row_lastProcedure As Integer
+Public row_lastOncoreProcedurePlus1 As Integer
+Public row_lastProcedurePlus1 As Integer
 Public row_firstAdminEffort As Integer
 Public row_lastAdminEffort As Integer
 Public row_intrBdgtTotals As Integer
 Public row_sponsorTotals As Integer
 Public row_variance As Integer
 Public row_checkCell As Integer
+Public row_beginEffortSubtotals As Integer
+Public row_endEffortSubtotals As Integer
+Public row_driver As Integer
+Public row_estimatedTotalCost As Integer
 
 ' PUBLIC METHOD: Sets up the worksheet and runs the lookup assignments
 Public Sub MapSheet(targetSheet As Worksheet)
@@ -56,9 +60,9 @@ Public Sub MapSheet(targetSheet As Worksheet)
     column_crcEffort = FindColumn(ws, "CRC Effort")
     column_nurseEffort = FindColumn(ws, "Nurse Effort")
     column_sponsorRate = FindColumn(ws, "Sponsor Rate")
-    column_cost = FindColumn(ws, "Cost")
+    column_budgetRate = FindColumn(ws, "Budget Rate")                                  'changed from "Cost" on 26Jul26
     column_firstVisit = FindColumn(ws, "First Visit")
-    column_lastVisit = FindColumn(ws, "Last Visit")
+    column_lastVisitPlus1 = FindColumn(ws, "Last Visit Plus1")                   'changed from "Last Visit" on 20Jul26
     column_horizontalTotals = FindColumn(ws, "Row Totals")
     column_onCoreComments = FindColumn(ws, "OnCore Comments")
     
@@ -67,43 +71,34 @@ Public Sub MapSheet(targetSheet As Worksheet)
     row_oncoreVisits = FindRow(ws, "OnCore Visits")
     row_sponsorVisits = FindRow(ws, "Sponsor Visits")
     row_firstProcedure = FindRow(ws, "First Procedure")
-    row_lastOncoreProcedure = FindRow(ws, "Last OnCore Procedure")
-    row_lastProcedure = FindRow(ws, "Last Procedure")
+    row_lastOncoreProcedurePlus1 = FindRow(ws, "Last OnCore Procedure Plus1")    'changed from "Last OnCore Procedure" on 20Jul26
+    row_lastProcedurePlus1 = FindRow(ws, "Last Procedure Plus1")                 'changed from "Last Procedure" on 20Jul26
     row_firstAdminEffort = FindRow(ws, "First Admin Effort")
     row_lastAdminEffort = FindRow(ws, "Last Admin Effort")
     row_intrBdgtTotals = FindRow(ws, "Intr Bdgt Totals")
     row_sponsorTotals = FindRow(ws, "Sponsor Totals")
     row_variance = FindRow(ws, "Variance")
     row_checkCell = FindRow(ws, "Check")
+    row_beginEffortSubtotals = FindRow(ws, "Begin Effort Subtotals")
+    row_endEffortSubtotals = FindRow(ws, "End Effort Subtotals")
+    row_driver = FindRow(ws, "Driver")
+    row_estimatedTotalCost = FindRow(ws, "Estimated Total Cost")
     
 End Sub
 
-'Private Function FindRow(ws As Worksheet, target As String) As Integer
-''function looks for a target text within the first column from row 1 to row 500 and returns the row
-''the target is found on or 0 if the target is not found
-'
-'    Dim searchRange As Range
-'    Dim foundCell As Range
-'
-'    With ws
-'        Set searchRange = .Range(.Cells(1, 1), .Cells(500, 1))
-'    End With
-'
-'    ' Execute the search (xlWhole whole matches only, case-insensitive)
-'    Set foundCell = searchRange.Find(What:=target, _
-'                                     LookIn:=xlValues, _
-'                                     LookAt:=xlWhole, _
-'                                     SearchOrder:=xlByRows, _
-'                                     SearchDirection:=xlNext, _
-'                                     MatchCase:=False)
-'
-'    ' Return the row number if found, otherwise return 0
-'    If Not foundCell Is Nothing Then
-'        FindRow = foundCell.Row
-'    Else
-'        FindRow = 0
-'    End If
-'End Function
+' PUBLIC METHOD: finds limited columns and rows for autocomment functionality
+Public Sub MapSheetForAutoComment(targetSheet As Worksheet)
+    
+    Set ws = targetSheet
+    
+    column_sponsorRate = FindColumn(ws, "Sponsor Rate")
+    column_budgetRate = FindColumn(ws, "Budget Rate")
+    column_chargemaster = FindColumn(ws, "Chargemaster")
+    
+    row_firstProcedure = FindRow(ws, "First Procedure")
+    row_lastProcedurePlus1 = FindRow(ws, "Last Procedure Plus1")
+    
+End Sub
 
 Private Function FindRow(ws As Worksheet, target As String) As Integer
     ' Function looks for a target text within the first column from row 1 to row 500
@@ -123,33 +118,6 @@ Private Function FindRow(ws As Worksheet, target As String) As Integer
         FindRow = CInt(matchResult)
     End If
 End Function
-
-'Private Function FindColumn(ws As Worksheet, target As String) As Integer
-''function looks for a target text within the first row from column A to column ALL (count 1,000)
-''and returns the column the target is found on or 0 if the target is not found
-'
-'    Dim searchRange As Range
-'    Dim foundCell As Range
-'
-'    With ws
-'        Set searchRange = .Range(.Cells(1, 1), .Cells(1, 1000))
-'    End With
-'
-'    ' Execute the search (xlWhole whole matches only, case-insensitive)
-'    Set foundCell = searchRange.Find(What:=target, _
-'                                     LookIn:=xlValues, _
-'                                     SearchOrder:=xlByColumns, _
-'                                     SearchDirection:=xlNext, _
-'                                     LookAt:=xlWhole, _
-'                                     MatchCase:=False)
-'
-'    ' Return the row number if found, otherwise return 0
-'    If Not foundCell Is Nothing Then
-'        FindColumn = foundCell.Column
-'    Else
-'        FindColumn = 0
-'    End If
-'End Function
 
 Private Function FindColumn(ws As Worksheet, target As String) As Integer
     ' Looks for target text within row 1 (columns A to ALL)
@@ -187,9 +155,9 @@ Public Sub CopyFrom(sourceGrid As clsGrid)
     Me.column_crcEffort = sourceGrid.column_crcEffort
     Me.column_nurseEffort = sourceGrid.column_nurseEffort
     Me.column_sponsorRate = sourceGrid.column_sponsorRate
-    Me.column_cost = sourceGrid.column_cost
+    Me.column_budgetRate = sourceGrid.column_budgetRate
     Me.column_firstVisit = sourceGrid.column_firstVisit
-    Me.column_lastVisit = sourceGrid.column_lastVisit
+    Me.column_lastVisitPlus1 = sourceGrid.column_lastVisitPlus1
     Me.column_horizontalTotals = sourceGrid.column_horizontalTotals
     Me.column_onCoreComments = sourceGrid.column_onCoreComments
 
@@ -199,8 +167,8 @@ Public Sub CopyFrom(sourceGrid As clsGrid)
     Me.row_oncoreVisits = sourceGrid.row_oncoreVisits
     Me.row_sponsorVisits = sourceGrid.row_sponsorVisits
     Me.row_firstProcedure = sourceGrid.row_firstProcedure
-    Me.row_lastOncoreProcedure = sourceGrid.row_lastOncoreProcedure
-    Me.row_lastProcedure = sourceGrid.row_lastProcedure
+    Me.row_lastOncoreProcedurePlus1 = sourceGrid.row_lastOncoreProcedurePlus1
+    Me.row_lastProcedurePlus1 = sourceGrid.row_lastProcedurePlus1
     Me.row_firstAdminEffort = sourceGrid.row_firstAdminEffort
     Me.row_lastAdminEffort = sourceGrid.row_lastAdminEffort
     Me.row_intrBdgtTotals = sourceGrid.row_intrBdgtTotals
