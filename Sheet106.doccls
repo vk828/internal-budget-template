@@ -1,3 +1,4 @@
 ﻿Private Sub Worksheet_Change(ByVal target As Range)
-    mdlSponsRateCmntArmAndInvProc.ClearAndAddComment target
+    mdlSponsRateCmntArmAndInvProc.ClearAndAddCommentProcedures target
+    mdlSponsRateCmntArmAndInvProc.ClearAndAddCommentEffort target
 End Sub

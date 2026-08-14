@@ -98,6 +98,8 @@ Public Sub MapSheetForAutoComment(targetSheet As Worksheet)
     row_firstProcedure = FindRow(ws, "First Procedure")
     row_lastProcedurePlus1 = FindRow(ws, "Last Procedure Plus1")
     
+    row_firstAdminEffort = FindRow(ws, "First Admin Effort")
+    
 End Sub
 
 Private Function FindRow(ws As Worksheet, target As String) As Integer

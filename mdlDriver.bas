@@ -75,14 +75,14 @@ Sub MakeSheetDriver(wsDriver As Worksheet)
         Call mdlFormulas.OverwriteFormulas(.Range( _
                                 .Cells(grid.row_firstAdminEffort, grid.column_intrBdgtComments), _
                                 .Cells(grid.row_lastAdminEffort, grid.column_intrBdgtComments)))
-        For i = 0 To 5
-            Call mdlFormulas.OverwriteFormulas(.Cells(grid.row_firstAdminEffort + 2 + i * 3, grid.column_sponsorRate))
+        For i = 0 To 8
+            Call mdlFormulas.OverwriteFormulas(.Cells(grid.row_firstAdminEffort + 1 + i * 2, grid.column_sponsorRate))
         Next i
         
         'section three
         For i = 0 To 8
-            Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 3 * i, grid.column_firstVisit), grid)
-            Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 2 + 3 * i, grid.column_firstVisit), grid)
+            Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 2 * i, grid.column_firstVisit), grid)
+            Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 1 + 2 * i, grid.column_firstVisit), grid)
         Next i
         
     End With

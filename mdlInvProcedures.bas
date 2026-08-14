@@ -41,7 +41,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
     Dim procedureNotFoundOutput_nurseMins As String
     Dim procedureNotFoundOutput_sponsorRate As String
     
-    blankProcedureOutput_chargemasters = "'wbk - backend inputs & calcs'!$B$149"
+    blankProcedureOutput_chargemasters = "'Budget Summary'!$E$10"
     
     defaultOutput_chargemasters = Chr(34) & Chr(34)
     defaultOutput_comments = Chr(34) & Chr(34)

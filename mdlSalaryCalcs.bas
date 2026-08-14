@@ -18,7 +18,7 @@ Private Sub HideAdminRows(titleNumber As Integer)
             grid.MapSheet ws
             
             With ws
-                .Cells(grid.row_firstAdminEffort + titleNumber * 3, 1).Resize(3).EntireRow.Hidden = True
+                .Cells(grid.row_firstAdminEffort + titleNumber * 2, 1).Resize(2).EntireRow.Hidden = True
             End With
         End If
     Next ws
@@ -62,7 +62,7 @@ Private Sub UnhideAdminRows(titleNumber As Integer)
             grid.MapSheet ws
             
             With ws
-                .Cells(grid.row_firstAdminEffort + titleNumber * 3, 1).Resize(3).EntireRow.Hidden = False
+                .Cells(grid.row_firstAdminEffort + titleNumber * 2, 1).Resize(2).EntireRow.Hidden = False
             End With
         End If
     Next ws

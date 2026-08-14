@@ -27,9 +27,20 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
 '    )
 ')
 
+'type 3
+'=IF(OR(Q$9 = "", SUM(Arm_EMZ!$P$105:$BS$105) = 0),
+'    0,
+'    IF(ISNA(MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0)),
+'        IFERROR($P105 * Q104, "set hours above"),
+'        IF(Q104 <> INDEX(Arm_EMZ!$P$104:$BS$104, MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0)),
+'          $P105 * Q104,
+'          INDEX(Arm_EMZ!$P$105:$BS$105, MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0))
+'        )
+'    )
+')
 
-    Dim currVisit, lookup_segment_and_visit_name_cell_string As String
-    Dim driverVisitsRng, segment_and_visit_names_source_range_string As String
+    Dim currVisit As String
+    Dim driverVisitsRng As String
     Dim driverValuesRng As String
     
     Dim formulaString As String
@@ -43,16 +54,16 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
     Select Case formulaType
     
         Case 1
-            
+
             With wsDriver
                 driverValuesRng = .Range(.Cells(driverValuesRow, driverFirstColumn), .Cells(driverValuesRow, driverLastColumn)).Address(external:=True)
             End With
             
-            formulaString = "=IF(OR(" & currVisit & "="""", " & "SUM(" & driverValuesRng & ")=0)," & Chr(10) _
+            formulaString = "=IF(OR(" & currVisit & " = """", " & "SUM(" & driverValuesRng & ") = 0)," & Chr(10) _
                                     & String(4, Chr(32)) & defaultOutput & "," & Chr(10) _
-                                    & String(4, Chr(32)) & "IF(ISNA(MATCH(" & currVisit & "," & driverVisitsRng & " ,0))," & Chr(10) _
+                                    & String(4, Chr(32)) & "IF(ISNA(MATCH(" & currVisit & ", " & driverVisitsRng & " , 0))," & Chr(10) _
                                         & String(8, Chr(32)) & visitNotFoundOutput & "," & Chr(10) _
-                                        & String(8, Chr(32)) & "INDEX(" & driverValuesRng & ", MATCH(" & currVisit & "," & driverVisitsRng & " ,0))" & Chr(10) _
+                                        & String(8, Chr(32)) & "INDEX(" & driverValuesRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & ", 0))" & Chr(10) _
                                     & String(4, Chr(32)) & ")" & Chr(10) _
                                 & ")"
         
@@ -68,6 +79,30 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
                                     & String(4, Chr(32)) & "IF(INDEX(" & driverValuesRng & ",MATCH(" & currVisit & "," & driverVisitsRng & " ,0)) = """", " & Chr(10) _
                                         & String(8, Chr(32)) & defaultOutput & "," & Chr(10) _
                                         & String(8, Chr(32)) & "INDEX(" & driverValuesRng & ",MATCH(" & currVisit & "," & driverVisitsRng & " ,0))" & Chr(10) _
+                                    & String(4, Chr(32)) & ")" & Chr(10) _
+                                & ")"
+        Case 3
+            
+            Dim budgetRateRng As String
+            Dim hoursRng As String
+            Dim driverHoursRng As String
+            
+            With wsDriver
+                driverValuesRng = .Range(.Cells(driverValuesRow, driverFirstColumn), .Cells(driverValuesRow, driverLastColumn)).Address(external:=True)
+                driverHoursRng = .Range(.Cells(driverValuesRow - 1, driverFirstColumn), .Cells(driverValuesRow - 1, driverLastColumn)).Address(external:=True)
+            End With
+            
+            budgetRateRng = Cells(dependentValuesRow, dependentCurrVisitColumn - 1).Address(RowAbsolute:=False)
+            hoursRng = Cells(dependentValuesRow - 1, dependentCurrVisitColumn).Address(RowAbsolute:=False, ColumnAbsolute:=False)
+            
+            formulaString = "=IF(OR(" & currVisit & " = """", " & "SUM(" & driverValuesRng & ") = 0)," & Chr(10) _
+                                    & String(4, Chr(32)) & defaultOutput & "," & Chr(10) _
+                                    & String(4, Chr(32)) & "IF(ISNA(MATCH(" & currVisit & ", " & driverVisitsRng & " , 0))," & Chr(10) _
+                                        & String(8, Chr(32)) & "IFERROR(" & budgetRateRng & " * " & hoursRng & ", " & visitNotFoundOutput & ")," & Chr(10) _
+                                        & String(8, Chr(32)) & "IF(" & hoursRng & " <> INDEX(" & driverHoursRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & " , 0))," & Chr(10) _
+                                            & String(12, Chr(32)) & budgetRateRng & " * " & hoursRng & "," & Chr(10) _
+                                            & String(12, Chr(32)) & "INDEX(" & driverValuesRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & ", 0))" & Chr(10) _
+                                        & String(8, Chr(32)) & ")" & Chr(10) _
                                     & String(4, Chr(32)) & ")" & Chr(10) _
                                 & ")"
     End Select
