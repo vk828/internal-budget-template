@@ -8,12 +8,12 @@ Dim btn As Shape
 Set btn = ActiveSheet.Shapes(Application.Caller)
 
 With ActiveSheet
-    If btn.TextFrame.Characters.Text = "CPT Code Check Off" Then
-        btn.TextFrame.Characters.Text = "CPT Code Check On"
-        Range(.Cells(1, 1), .Cells(1, 4)).EntireColumn.Hidden = True                        '**Note hard coded column #s!
+    If btn.TextFrame.Characters.Text = "Hide CPT Code Check" Then
+        btn.TextFrame.Characters.Text = "Show CPT Code Check"
+        .Range(.Cells(1, 1), .Cells(1, 4)).EntireColumn.Hidden = True                        '**Note hard coded column #s!
     Else
-        btn.TextFrame.Characters.Text = "CPT Code Check Off"
-        Range(.Cells(1, 1), .Cells(1, 4)).EntireColumn.Hidden = False                       '**Note hard coded column #s!
+        btn.TextFrame.Characters.Text = "Hide CPT Code Check"
+        .Range(.Cells(1, 1), .Cells(1, 4)).EntireColumn.Hidden = False                       '**Note hard coded column #s!
     End If
 End With
 
@@ -28,14 +28,14 @@ Dim btn As Shape
 Set btn = ActiveSheet.Shapes(Application.Caller)
 
 With ActiveSheet
-    If btn.TextFrame.Characters.Text = "Effort Based Costs Off" Then
-        btn.TextFrame.Characters.Text = "Effort Based Costs On"
-        Range(.Cells(1, grid.column_piEffort), .Cells(1, grid.column_nurseEffort)).EntireColumn.Hidden = True
-        Range(.Cells(grid.row_beginEffortSubtotals, 1), .Cells(grid.row_endEffortSubtotals, 1)).EntireColumn.Hidden = True
+    If btn.TextFrame.Characters.Text = "Hide Effort Based Costs" Then
+        btn.TextFrame.Characters.Text = "Show Effort Based Costs"
+        .Range(.Cells(1, grid.column_piEffort), .Cells(1, grid.column_nurseEffort)).EntireColumn.Hidden = True
+        .Range(.Cells(grid.row_beginEffortSubtotals, 1), .Cells(grid.row_endEffortSubtotals, 1)).EntireColumn.Hidden = True
     Else
-        btn.TextFrame.Characters.Text = "Effort Based Costs Off"
-        Range(.Cells(1, grid.column_piEffort), .Cells(1, grid.column_nurseEffort)).EntireColumn.Hidden = False
-        Range(.Cells(grid.row_beginEffortSubtotals, 1), .Cells(grid.row_endEffortSubtotals, 1)).EntireColumn.Hidden = False
+        btn.TextFrame.Characters.Text = "Hide Effort Based Costs"
+        .Range(.Cells(1, grid.column_piEffort), .Cells(1, grid.column_nurseEffort)).EntireColumn.Hidden = False
+        .Range(.Cells(grid.row_beginEffortSubtotals, 1), .Cells(grid.row_endEffortSubtotals, 1)).EntireColumn.Hidden = False
     End If
 End With
 
@@ -50,15 +50,22 @@ Dim btn As Shape
 Set btn = ActiveSheet.Shapes(Application.Caller)
       
 With ActiveSheet
-    If btn.TextFrame.Characters.Text = "Study Team View Off" Then
-        btn.TextFrame.Characters.Text = "Study Team View On"
-        
+    If btn.TextFrame.Characters.Text = "Study Team View On" Then
+        btn.TextFrame.Characters.Text = "Unhide All"
+
+' [VK 25Aug26] Shape names are different on each arm. This code doesn't work; I commented it out
+'        If .Name <> "Invoices_Procedures" Then
+'            .Shapes("Rectangle 8").TextFrame.Characters.Text = "Show Sponsor Labels"
+'            .Shapes("Rectangle 16").TextFrame.Characters.Text = "Show Effort Based Costs"
+'            .Shapes("Rectangle 17").TextFrame.Characters.Text = "Show CPT Code Check"
+'        End If
+                
         ' 0. Hide Label column and row
         .Cells(1, 1).EntireColumn.Hidden = True
         .Cells(1, 1).EntireRow.Hidden = True
         
         ' 1. Hide COLUMNs: from second through Chargemaster + 2
-        Range(.Cells(1, 2), .Cells(1, grid.column_chargemaster + 2)).EntireColumn.Hidden = True
+        .Range(.Cells(1, 2), .Cells(1, grid.column_chargemaster + 2)).EntireColumn.Hidden = True
         
         ' 2. Hide COLUMN: Sponsor Procedures for 'Arm_...' sheets and Oncore Procedures for 'Invoices_Procedures' sheet
         If .Name <> "Invoices_Procedures" Then
@@ -68,20 +75,20 @@ With ActiveSheet
         End If
         
         ' 3. Hide COLUMNs: from Int Bdgt Comments + 1 through Budget Rate - 1
-        Range(.Cells(1, grid.column_intrBdgtComments + 1), .Cells(1, grid.column_budgetRate - 1)).EntireColumn.Hidden = True
+        .Range(.Cells(1, grid.column_intrBdgtComments + 1), .Cells(1, grid.column_budgetRate - 1)).EntireColumn.Hidden = True
                 
         If .Name <> "Invoices_Procedures" Then
             ' 4. Hide ROW: Sponsor Visits
             .Cells(grid.row_sponsorVisits, 1).EntireRow.Hidden = True
 
             ' 5. Hide ROWs: from Sponsor Totals - 2 through Estimated Total Cost
-            Range(.Cells(grid.row_sponsorTotals - 2, 1), .Cells(grid.row_estimatedTotalCost, 1)).EntireRow.Hidden = True
+            .Range(.Cells(grid.row_sponsorTotals - 2, 1), .Cells(grid.row_estimatedTotalCost, 1)).EntireRow.Hidden = True
         End If
     Else
-        btn.TextFrame.Characters.Text = "Study Team View Off"
+        btn.TextFrame.Characters.Text = "Study Team View On"
         
         '1. Unhide COLUMNs: from second through Chargemaster + 2
-        Range(.Cells(1, 2), .Cells(1, grid.column_chargemaster + 2)).EntireColumn.Hidden = False
+        .Range(.Cells(1, 2), .Cells(1, grid.column_chargemaster + 2)).EntireColumn.Hidden = False
 
         ' 2. Unhide COLUMN: Sponsor Procedures for 'Arm_...' sheets and Oncore Procedures for 'Invoices_Procedures' sheet
         If .Name <> "Invoices_Procedures" Then
@@ -91,7 +98,7 @@ With ActiveSheet
         End If
         
         ' 3. Unhide COLUMNs: from Int Bdgt Comments + 1 through Budget Rate - 1
-        Range(.Cells(1, grid.column_intrBdgtComments + 1), .Cells(1, grid.column_budgetRate - 1)).EntireColumn.Hidden = False
+        .Range(.Cells(1, grid.column_intrBdgtComments + 1), .Cells(1, grid.column_budgetRate - 1)).EntireColumn.Hidden = False
         
         
         If .Name <> "Invoices_Procedures" Then
@@ -99,7 +106,7 @@ With ActiveSheet
             .Cells(grid.row_sponsorVisits, 1).EntireRow.Hidden = False
         
             ' 5. Unhide ROWs: from Sponsor Totals - 2 through Estimated Total Cost
-            Range(.Cells(grid.row_sponsorTotals - 2, 1), .Cells(grid.row_estimatedTotalCost, 1)).EntireRow.Hidden = False
+            .Range(.Cells(grid.row_sponsorTotals - 2, 1), .Cells(grid.row_estimatedTotalCost, 1)).EntireRow.Hidden = False
         End If
     End If
 End With
@@ -115,12 +122,12 @@ Public Sub SponsorLabelsMacro()
     Set btn = ActiveSheet.Shapes(Application.Caller)
     
     With ActiveSheet
-       If btn.TextFrame.Characters.Text = "Sponsor Labels Off" Then
-            btn.TextFrame.Characters.Text = "Sponsor Labels On"
+       If btn.TextFrame.Characters.Text = "Hide Sponsor Labels" Then
+            btn.TextFrame.Characters.Text = "Show Sponsor Labels"
             .Cells(1, grid.column_sponsorProcedures).EntireColumn.Hidden = True
             .Cells(grid.row_sponsorVisits, 1).EntireRow.Hidden = True
         Else
-            btn.TextFrame.Characters.Text = "Sponsor Labels Off"
+            btn.TextFrame.Characters.Text = "Hide Sponsor Labels"
             .Cells(1, grid.column_sponsorProcedures).EntireColumn.Hidden = False
             .Cells(grid.row_sponsorVisits, 1).EntireRow.Hidden = False
         End If
@@ -289,6 +296,35 @@ Public Sub MakeArmDependent()
         MsgBox "You chose No. The macro is stopped."
     End If
     
+End Sub
+
+Public Sub TotalEffortViewMacro()
+
+    Dim grid As New clsGrid
+    grid.MapSheet ActiveSheet
+    
+    Dim btn As Shape
+    Set btn = ActiveSheet.Shapes(Application.Caller)
+    
+    Dim i As Integer
+          
+    With ActiveSheet
+        If btn.TextFrame.Characters.Text = "Hide Total Effort" Then
+            btn.TextFrame.Characters.Text = "Show Total Effort"
+            .Rows((grid.row_firstTotalEffort - 1) & ":" & grid.row_lastTotalEffort).Hidden = True
+        Else
+            btn.TextFrame.Characters.Text = "Hide Total Effort"
+            .Rows(grid.row_firstTotalEffort - 1).Hidden = False
+            
+            For i = 0 To 8
+            
+                If mdlSalaryCalcs.IsTitleEnabled(i) = 1 Then .Rows(grid.row_firstTotalEffort + i).Hidden = False
+                
+            Next i
+            
+        End If
+    End With
+
 End Sub
 
 Public Sub UpdateCalendar()

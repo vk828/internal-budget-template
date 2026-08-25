@@ -1,7 +1,7 @@
 Attribute VB_Name = "mdlSalaryCalcs"
 Option Explicit
 
-Private Sub HideAdminRows(titleNumber As Integer)
+Private Sub HideEffortRows(titleNumber As Integer)
     
     Dim ws As Worksheet
     Dim keyword As String
@@ -18,34 +18,16 @@ Private Sub HideAdminRows(titleNumber As Integer)
             grid.MapSheet ws
             
             With ws
-                .Cells(grid.row_firstAdminEffort + titleNumber * 3, 1).Resize(3).EntireRow.Hidden = True
+                If titleNumber < 3 Then .Cells(grid.row_beginEffortSubtotals + 1 + titleNumber, 1).EntireRow.Hidden = True
+                .Cells(grid.row_firstAdminEffort + titleNumber * 2, 1).Resize(2).EntireRow.Hidden = True
+                .Cells(grid.row_firstTotalEffort + titleNumber, 1).EntireRow.Hidden = True
             End With
         End If
     Next ws
     
 End Sub
 
-Private Sub HideEffortColumn(titleNumber As Integer)
-    
-    Dim ws As Worksheet
-    Dim keyword As String
-    Dim grid As New clsGridInvAdmin
-    
-    keyword = "Invoices_Administrative"
-    
-    Set ws = ActiveWorkbook.Worksheets(keyword)
-    
-    ' If user added more titles, do nothing
-    If titleNumber > 8 Then Exit Sub
-    
-    grid.MapSheet ws
-    With ws
-        .Cells(1, grid.column_firstEffort + titleNumber).EntireColumn.Hidden = True
-    End With
-    
-End Sub
-
-Private Sub UnhideAdminRows(titleNumber As Integer)
+Private Sub UnhideEffortRows(titleNumber As Integer)
 
     Dim ws As Worksheet
     Dim keyword As String
@@ -62,30 +44,100 @@ Private Sub UnhideAdminRows(titleNumber As Integer)
             grid.MapSheet ws
             
             With ws
-                .Cells(grid.row_firstAdminEffort + titleNumber * 3, 1).Resize(3).EntireRow.Hidden = False
+                If titleNumber < 3 Then .Cells(grid.row_beginEffortSubtotals + 1 + titleNumber, 1).EntireRow.Hidden = False
+                .Cells(grid.row_firstAdminEffort + titleNumber * 2, 1).Resize(2).EntireRow.Hidden = False
+                .Cells(grid.row_firstTotalEffort + titleNumber, 1).EntireRow.Hidden = False
             End With
         End If
     Next ws
 
 End Sub
 
-Private Sub UnhideEffortColumn(titleNumber As Integer)
+Private Sub HideEffortColumns(titleNumber As Integer)
     
     Dim ws As Worksheet
     Dim keyword As String
-    Dim grid As New clsGridInvAdmin
-    
-    keyword = "Invoices_Administrative"
-    
-    Set ws = ActiveWorkbook.Worksheets(keyword)
-    
+    Dim gridInv As New clsGridInvAdmin
+    Dim grid As New clsGrid
+
     ' If user added more titles, do nothing
     If titleNumber > 8 Then Exit Sub
     
-    grid.MapSheet ws
+    '1. Hide columns on Invoices Administrative
+    keyword = "Invoices_Administrative"
+    Set ws = ActiveWorkbook.Worksheets(keyword)
+    gridInv.MapSheet ws
     With ws
-        .Cells(1, grid.column_firstEffort + titleNumber).EntireColumn.Hidden = False
+        .Cells(1, gridInv.column_firstEffort + titleNumber).EntireColumn.Hidden = True
     End With
+    
+    '2. Hide on Arms* and Invoices_Procedures
+    If titleNumber < 3 Then
+    
+        keyword = "Arm"
+        For Each ws In ActiveWorkbook.Worksheets
+            ' UCase makes the search case-insensitive
+            If UCase(ws.Name) Like "*" & UCase(keyword) & "*" Then
+                grid.MapSheet ws
+                
+                With ws
+                    .Cells(1, grid.column_piEffort + titleNumber).EntireColumn.Hidden = True
+                End With
+            End If
+        Next ws
+        
+        keyword = "Invoices_Procedures"
+        Set ws = ActiveWorkbook.Worksheets(keyword)
+        grid.MapSheet ws
+        With ws
+            .Cells(1, grid.column_piEffort + titleNumber).EntireColumn.Hidden = True
+        End With
+        
+    End If
+    
+End Sub
+
+Private Sub UnhideEffortColumns(titleNumber As Integer)
+    
+    Dim ws As Worksheet
+    Dim keyword As String
+    Dim gridInv As New clsGridInvAdmin
+    Dim grid As New clsGrid
+
+    ' If user added more titles, do nothing
+    If titleNumber > 8 Then Exit Sub
+    
+    '1. Hide columns on Invoices Administrative
+    keyword = "Invoices_Administrative"
+    Set ws = ActiveWorkbook.Worksheets(keyword)
+    gridInv.MapSheet ws
+    With ws
+        .Cells(1, gridInv.column_firstEffort + titleNumber).EntireColumn.Hidden = False
+    End With
+    
+    '2. Hide on Arms* and Invoices_Procedures
+    If titleNumber < 3 Then
+    
+        keyword = "Arm"
+        For Each ws In ActiveWorkbook.Worksheets
+            ' UCase makes the search case-insensitive
+            If UCase(ws.Name) Like "*" & UCase(keyword) & "*" Then
+                grid.MapSheet ws
+                
+                With ws
+                    .Cells(1, grid.column_piEffort + titleNumber).EntireColumn.Hidden = False
+                End With
+            End If
+        Next ws
+        
+        keyword = "Invoices_Procedures"
+        Set ws = ActiveWorkbook.Worksheets(keyword)
+        grid.MapSheet ws
+        With ws
+            .Cells(1, grid.column_piEffort + titleNumber).EntireColumn.Hidden = False
+        End With
+        
+    End If
     
 End Sub
 
@@ -124,11 +176,8 @@ Sub EnableTitle(ByVal target As Range)
         Select Case UCase(changedCell.Value)
             Case "YES"
                 
-                ' unhide admin rows on 'Arm...' sheets
-                UnhideAdminRows titleNumber
-                
-                ' unhide effort column on 'Invoices_Administrative' sheet
-                UnhideEffortColumn titleNumber
+                UnhideEffortRows titleNumber
+                UnhideEffortColumns titleNumber
                 
                 ' 1. CLEAN RESET: Remove crosshatch pattern entirely
                 With targetRange.Interior
@@ -146,11 +195,8 @@ Sub EnableTitle(ByVal target As Range)
                 
             Case "NO", ""
                 
-                ' hide admin rows on 'Arm...' sheets
-                HideAdminRows titleNumber
-                
-                ' hide effort column on 'Invoices_Administrative' sheet
-                HideEffortColumn titleNumber
+                HideEffortRows titleNumber
+                HideEffortColumns titleNumber
                 
                 ' 1. MASK COLUMN: Apply gray crosshatch pattern
                 With targetRange.Interior
@@ -166,3 +212,28 @@ Sub EnableTitle(ByVal target As Range)
     End If
 End Sub
 
+Function IsTitleEnabled(titleNumber As Integer) As Integer
+'returns 1 only if title is enabled on salary calculations sheet; 0 otherwise
+    
+    Dim sheetName As String
+    Dim sh As Worksheet
+    Dim grid As New clsGridSalaryCalcs
+    
+    sheetName = "Salary Calculations"
+    IsTitleEnabled = 0
+    
+    'check if sheet exists
+    If SheetExists(sheetName) Then
+        Set sh = ActiveWorkbook.Sheets(sheetName)
+        grid.MapSheet sh
+        
+        'check that labels exist on a sheet, and if they do check if a title is enabled
+        If grid.row_titleSelection > 0 And grid.column_firstTitle > 0 Then
+            If sh.Cells(grid.row_titleSelection, grid.column_firstTitle + titleNumber).Value = "Yes" Then
+                IsTitleEnabled = 1
+            End If
+        End If
+        
+    End If
+
+End Function

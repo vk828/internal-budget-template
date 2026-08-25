@@ -36,6 +36,8 @@ Public row_lastOncoreProcedurePlus1 As Integer
 Public row_lastProcedurePlus1 As Integer
 Public row_firstAdminEffort As Integer
 Public row_lastAdminEffort As Integer
+Public row_firstTotalEffort As Integer
+Public row_lastTotalEffort As Integer
 Public row_intrBdgtTotals As Integer
 Public row_sponsorTotals As Integer
 Public row_variance As Integer
@@ -75,6 +77,8 @@ Public Sub MapSheet(targetSheet As Worksheet)
     row_lastProcedurePlus1 = FindRow(ws, "Last Procedure Plus1")                 'changed from "Last Procedure" on 20Jul26
     row_firstAdminEffort = FindRow(ws, "First Admin Effort")
     row_lastAdminEffort = FindRow(ws, "Last Admin Effort")
+    row_firstTotalEffort = FindRow(ws, "First Total Effort")
+    row_lastTotalEffort = FindRow(ws, "Last Total Effort")
     row_intrBdgtTotals = FindRow(ws, "Intr Bdgt Totals")
     row_sponsorTotals = FindRow(ws, "Sponsor Totals")
     row_variance = FindRow(ws, "Variance")
@@ -97,6 +101,8 @@ Public Sub MapSheetForAutoComment(targetSheet As Worksheet)
     
     row_firstProcedure = FindRow(ws, "First Procedure")
     row_lastProcedurePlus1 = FindRow(ws, "Last Procedure Plus1")
+    
+    row_firstAdminEffort = FindRow(ws, "First Admin Effort")
     
 End Sub
 

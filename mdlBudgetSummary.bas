@@ -23,7 +23,6 @@ Sub SetupBudgetSummary(wkb_template As Workbook, _
 End Sub
 
 '====================================
-'***JAK edited 6/26/26
 Private Sub SetProtocolInfo(wkb_template As Workbook, _
                             Sponsor As String, _
                             PI As String, _
@@ -33,7 +32,7 @@ Private Sub SetProtocolInfo(wkb_template As Workbook, _
                             ShortTitle As String)
                             
     With wkb_template.Sheets("Budget Summary")
-        .Range("C13").Value = Sponsor
+        .Range("C12").Value = Sponsor
         .Range("C8").Value = PI
         .Range("C10").Value = ProtocolNo
         .Range("C11").Value = ContractNo
@@ -50,7 +49,6 @@ Private Sub SetProtocolInfo(wkb_template As Workbook, _
 End Sub
 '====================================
 
-'***JAK review and edit
 'this function writes BUDGET summary of an arm to a table on a destination sheet
 Private Sub ArmBudgetSummary(wkb_template As Workbook, _
                             SummarySheet As String)
@@ -63,10 +61,8 @@ Private Sub ArmBudgetSummary(wkb_template As Workbook, _
     Dim IndirectRate                                As Integer
     Dim RowsBetweenTotalandFTECalcs                 As Integer
     
-    Dim PITrialComp                                 As String
-    Dim PIRate                                      As String
-    Dim CRCTrialComp                                 As String
-    Dim CRCRate                                      As String
+    Dim PITrialHours                                As String
+    Dim CRCTrialHours                               As String
     
     Dim FirstArm                                    As Boolean
     
@@ -75,9 +71,9 @@ Private Sub ArmBudgetSummary(wkb_template As Workbook, _
     With wkb_template
     
         FirstArm = True
-        DepartmentFee = Application.WorksheetFunction.IfNa(.Sheets(SummarySheet).Range("$E$12").Value, 0)
-        IndirectRate = Application.WorksheetFunction.IfNa(.Sheets(SummarySheet).Range("$E$9").Value, 0)
-        CurrentArmRow = 29                              'Hard coded frist row with arm info, consider replacing
+        DepartmentFee = Application.WorksheetFunction.IfNa(.Sheets(SummarySheet).Range("$E$14").Value, 0)
+        IndirectRate = Application.WorksheetFunction.IfNa(.Sheets(SummarySheet).Range("$E$11").Value, 0)
+        CurrentArmRow = 30                              'Hard coded frist row with arm info, consider replacing
         RowsBetweenTotalandFTECalcs = 9
     
         For i = 1 To .Sheets.Count
@@ -98,21 +94,13 @@ Private Sub ArmBudgetSummary(wkb_template As Workbook, _
                
                 'FTE Calc
                 .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 2).Value = .Sheets(i).Name
-                PIRate = .Sheets(i).Cells(armGrid.row_firstAdminEffort + 1, armGrid.column_budgetRate).Address(True, True, xlA1, True)
-                PITrialComp = "(" & .Sheets(i).Cells(armGrid.row_firstAdminEffort + 1, armGrid.column_horizontalTotals).Address(True, True, xlA1, True) & "+" & _
-                              .Sheets(i).Cells(armGrid.row_beginEffortSubtotals + 1, armGrid.column_horizontalTotals).Address(True, True, xlA1, True) & "*" & PIRate & ")"
-                .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 3).Formula = _
-                                                                            "=if($i$19=""No""," _
-                                                                            & PITrialComp & "/(" & PIRate & "*2088)," _
-                                                                            & PITrialComp & " * ($i$22/$i$21) /(" & PIRate & " * 2088) )"
-                CRCRate = .Sheets(i).Cells(armGrid.row_firstAdminEffort + 4, armGrid.column_budgetRate).Address(True, True, xlA1, True)
-                CRCTrialComp = "(" & .Sheets(i).Cells(armGrid.row_firstAdminEffort + 4, armGrid.column_horizontalTotals).Address(True, True, xlA1, True) & "+" & _
-                                .Sheets(i).Cells(armGrid.row_beginEffortSubtotals + 3, armGrid.column_horizontalTotals).Address(True, True, xlA1, True) & "*" & CRCRate & ")"
-                .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 4).Formula = _
-                                                                            "=if($i$19=""No""," _
-                                                                            & CRCTrialComp & "/(" & CRCRate & "*2088)," _
-                                                                            & CRCTrialComp & " * ($i$22/$i$21) /(" & CRCRate & " * 2088) )"
                 
+                PITrialHours = .Sheets(i).Cells(armGrid.row_firstTotalEffort, armGrid.column_horizontalTotals).Address(True, True, xlA1, True)
+                .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 3).Formula = "=(" & PITrialHours & " * (12/$i$20)) / 2088"
+                
+                CRCTrialHours = .Sheets(i).Cells(armGrid.row_firstTotalEffort + 1, armGrid.column_horizontalTotals).Address(True, True, xlA1, True)
+                .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 4).Formula = "=(" & CRCTrialHours & " * (12/$i$20)) / 2088"
+
                 CurrentArmRow = CurrentArmRow + 1
                 RowsBetweenTotalandFTECalcs = RowsBetweenTotalandFTECalcs + 1
                 FirstArm = False
@@ -252,6 +240,8 @@ End Sub
 '    End With
 'End Sub
 '
+
+
 
 
 

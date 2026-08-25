@@ -83,7 +83,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
     Dim procedureNotFoundOutput_sponsorRate As String
     Dim procedureNotFoundOutput_oncoreComments As String
     
-    blankProcedureOutput_chargemasters = "'wbk - backend inputs & calcs'!$B$149"
+    blankProcedureOutput_chargemasters = "'Budget Summary'!$E$12"
     
     defaultOutput_chargemasters = Chr(34) & Chr(34)
     defaultOutput_sponsorProcedures = Chr(34) & Chr(34)
@@ -307,10 +307,10 @@ Private Sub AddLookupsSectionTwo(wsDriver As Worksheet, wsDependent As Worksheet
         Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastAdminEffort, curRng.Column)))
 
         '3. add and copy/paste lookup logic - SPONSOR RATE
-        Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 2, dependentGrid.column_sponsorRate)
+        Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 1, dependentGrid.column_sponsorRate)
 
         curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
-                                        dependentGrid.row_firstAdminEffort + 2, dependentGrid.column_onCoreProcedures, _
+                                        dependentGrid.row_firstAdminEffort + 1, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstAdminEffort, driverGrid.column_onCoreProcedures, driverGrid.row_lastAdminEffort, _
                                         driverGrid.column_sponsorRate, _
                                         defaultOutput, _
@@ -318,8 +318,8 @@ Private Sub AddLookupsSectionTwo(wsDriver As Worksheet, wsDependent As Worksheet
                                         procedureNotFoundOutput)
 
         Dim i As Integer
-        For i = 1 To 5
-            Call mdlFormulas.CopyPasteFormulas(curRng, .Cells(curRng.Row + i * 3, curRng.Column))
+        For i = 1 To 8
+            Call mdlFormulas.CopyPasteFormulas(curRng, .Cells(curRng.Row + i * 2, curRng.Column))
         Next i
         
     End With
@@ -344,37 +344,38 @@ Private Sub AddLookupsSectionThree(wsDriver As Worksheet, wsDependent As Workshe
     
     'if visit name is blank or sum of all hours for a title is zero
     defaultOutput_hours = 0
-    defaultOutput_sponsorRate = """"""
+    defaultOutput_sponsorRate = defaultOutput_hours
 
     'if visit name is not found
 
     visitNotFoundOutput_hours = """visit NOT found; input manually"""
+    visitNotFoundOutput_sponsorRate = """set hours above"""
 
     For i = 0 To 8
 
         With wsDependent
         
-            Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 3 * i, dependentGrid.column_firstVisit)
+            Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 2 * i, dependentGrid.column_firstVisit)
 
             curRng.Formula2 = _
                         mdlFormulas.BuildVisitAnchorFormula(wsDriver, _
                         dependentGrid.row_oncoreVisits, dependentGrid.column_firstVisit, _
                         driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisitPlus1, _
-                        driverGrid.row_firstAdminEffort + 3 * i, dependentGrid.row_firstAdminEffort + 3 * i, _
+                        driverGrid.row_firstAdminEffort + 2 * i, dependentGrid.row_firstAdminEffort + 2 * i, _
                         defaultOutput_hours, visitNotFoundOutput_hours, _
                         1)
         
             Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisitPlus1 - 1)))
         
-            Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 2 + 3 * i, dependentGrid.column_firstVisit)
+            Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 1 + 2 * i, dependentGrid.column_firstVisit)
 
             curRng.Formula2 = _
                         mdlFormulas.BuildVisitAnchorFormula(wsDriver, _
                         dependentGrid.row_oncoreVisits, dependentGrid.column_firstVisit, _
                         driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisitPlus1, _
-                        driverGrid.row_firstAdminEffort + 2 + 3 * i, dependentGrid.row_firstAdminEffort + 2 + 3 * i, _
-                        defaultOutput_sponsorRate, defaultOutput_sponsorRate, _
-                        2)
+                        driverGrid.row_firstAdminEffort + 1 + 2 * i, dependentGrid.row_firstAdminEffort + 1 + 2 * i, _
+                        defaultOutput_sponsorRate, visitNotFoundOutput_sponsorRate, _
+                        3)
         
             Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisitPlus1 - 1)))
 

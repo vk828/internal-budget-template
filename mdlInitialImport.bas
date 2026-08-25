@@ -65,112 +65,26 @@ End Function
 Sub Data_collection()
 'main routine to import billing grid
     
-    Dim billingGrid_lastRowWithChildRows                As Integer
-    Dim billingGrid_lastRowAfterChildRowsRemoved                As Long
-    Dim billingGrid_lastColumn              As Long
-    Dim wkb_template            As Workbook                 'Template
-    Dim wkb_billing_grid        As Workbook                 'Billing Grid
-
-    Dim Sname                   As String
-    Dim firstArmSname           As String                   'name of the first arm; arm where procedures are priced
-    Dim cur_sheet               As Worksheet
-    Dim ColumnLetter            As String
+    Dim billingGrid_lastRowWithChildRows As Integer
+    Dim billingGrid_lastRowAfterChildRowsRemoved As Long
+    Dim billingGrid_lastColumn As Long
+    Dim wkb_template As Workbook                                'Template
+    Dim wkb_billing_grid As Workbook                            'Billing Grid
+    Dim Sname As String
+    Dim firstArmSname As String                                 'name of the first arm; arm where procedures are priced
+    Dim cur_sheet As Worksheet
+    Dim ColumnLetter As String
     Dim wsDriver As Worksheet
     Dim wsDependent As Worksheet
-    
-    Dim numberOfProcedures                      As Integer
-    Dim numberOfVisits                          As Integer
+    Dim numberOfProcedures As Integer
+    Dim numberOfVisits As Integer
     Dim currSheetGrid As New clsGrid
-    
-'    Dim budgetDetails_otherCostColumn             As Integer
-'    Dim bundledRates_firstProcedureRow         As Integer
-'    Dim bundledRates_firstBundledCostRow       As Integer
-'    Dim bundledRates_nextProcedureNumberOfRowsJump         As Integer
-'    Dim bundledRates_procedureColumn              As Integer
-'    Dim bundledRates_bundledCostColumn            As Integer
-                
-'    Dim budgetDetails_armNameRow               As Integer
-'    Dim budgetDetails_firstProcedureRow        As Integer
-    Dim budgetDetails_lastProcedureRow        As Integer
-'    Dim budgetDetails_visitNamesIdsRow             As Integer
-'    Dim budgetDetails_UserDefinedVisitNamesStartRow        As Integer
-    Dim budgetDetails_oncoreSegmentsRow       As Integer
-    Dim budgetDetails_oncoreVisitsRow       As Integer
-    Dim buddetDetails_piAdminHrsRow     As Integer
-    
-'    Dim budgetDetails_armNameColumn               As Integer
-'    Dim budgetDetails_cptCodesColumn
-'    Dim budgetDetails_lastVisitColumn           As Integer
-'    Dim budgetDetails_ibProcedureIdsColumn        As Integer
-'    Dim budgetDetails_firstVisitColumn            As Integer
-'    Dim budgetDetails_oncoreProceduresColumn      As Integer
-'    Dim budgetDetails_oncoreCommentsColumn         As Integer
-    Dim budgetDetails_numberOfDefaultProcedureRows         As Integer
-    
-'    Dim budgetDetails_grand_arm_totals_column As Integer
-'    Dim budgetDetails_original_bch_portion_arm_totals_column As Integer
-'    Dim budgetDetails_curr_bch_portion_arm_totals_column As Integer
-'    Dim budgetDetails_bch_portion_arm_totals_title_row As Integer
-'    Dim budgetDetails_bch_portion_title As String
-    
-'no longer used    budgetDetails_grand_arm_totals_column = 37
-'no longer used    budgetDetails_original_bch_portion_arm_totals_column = 48
-'no longer used    budgetDetails_bch_portion_arm_totals_title_row = 3
-'no longer used    budgetDetails_bch_portion_title = "BCH OAK Component of Grand Totals"
-    
-    'set col and row for "arm name" cell
-    'all other rows and columns are calculated off the set col and row
-    
-'no longer used    bundledRates_firstProcedureRow = 28
-'no longer used    bundledRates_firstBundledCostRow = 39
-'no longer used    bundledRates_nextProcedureNumberOfRowsJump = 1 + (bundledRates_firstBundledCostRow - bundledRates_firstProcedureRow) + 1
-'no longer used    bundledRates_procedureColumn = 15
-'no longer used    bundledRates_bundledCostColumn = bundledRates_procedureColumn + 8
-    
-'    Dim budgetDetails_firstLocalAssumptionRow   As Integer
-'    Dim budgetDetails_localAssumptionsMainColumn       As Integer
-    
-'    Dim invoicesProcedures_firstLocalAssumptionRow   As Integer
-'    Dim invoicesProcedures_localAssumptionsColumn       As Integer
-    
-'    Dim invoicesAdministrative_firstLocalAssumptionRow   As Integer
-'    Dim invoicesAdministrative_localAssumptionsColumn       As Integer
-    
-'    Dim bundledRates_firstLocalAssumptionRow   As Integer
-'    Dim bundledRates_localAssumptionsColumn       As Integer
-    
-'    Dim medCenterQuote_firstLocalAssumptionRow   As Integer
-'    Dim medCenterQuote_localAssumptionsColumn       As Integer
-
-'    Dim budgetDetails_localAssumptionsPisRateRow As Integer
-'    Dim budgetDetails_localAssumptionsInflationAdjustedRateColumn As Integer
-     
-'no longer used    budgetDetails_firstLocalAssumptionRow = 14
-'no longer used    budgetDetails_localAssumptionsMainColumn = 33
-    
-'no longer used    budgetDetails_localAssumptionsPisRateRow = budgetDetails_firstLocalAssumptionRow + 9
-'no longer used    budgetDetails_localAssumptionsInflationAdjustedRateColumn = budgetDetails_localAssumptionsMainColumn + 1
-
-'no longer used    invoicesProcedures_firstLocalAssumptionRow = 13
-'no longer used    invoicesProcedures_localAssumptionsColumn = 35
-    
-'no longer used    invoicesAdministrative_firstLocalAssumptionRow = 13
-'no longer used    invoicesAdministrative_localAssumptionsColumn = 33
-    
-'no longer used    bundledRates_firstLocalAssumptionRow = 7
-'no longer used    bundledRates_localAssumptionsColumn = 23
-    
-'no longer used    medCenterQuote_firstLocalAssumptionRow = 7
-'no longer used    medCenterQuote_localAssumptionsColumn = 24
-       
-'    Dim budgetDetails_pisTotalEffortRow As Integer                'row - PI total effort
-'    Dim budgetDetails_pisTotalEffortColumn As Integer                'col - PI total effort
-    
-'no longer used    budgetDetails_pisTotalEffortRow = budgetDetails_officialVisitNamesTopRow + 3
-       
-'no longer used    Dim budgetSummary_curArmNameRowEffortTable  As Integer
-'no longer used    Dim budgetSummary_curArmNameRowBudgetTable  As Integer
-    Dim sheetInsertionPlaceIndex As Integer                         'sheet index is used as a starting point for inserting arm sheets
+    Dim budgetDetails_lastProcedureRow As Integer
+    Dim budgetDetails_oncoreSegmentsRow As Integer
+    Dim budgetDetails_oncoreVisitsRow As Integer
+    Dim buddetDetails_piAdminHrsRow As Integer
+    Dim budgetDetails_numberOfDefaultProcedureRows As Integer
+    Dim sheetInsertionPlaceIndex As Integer                     'sheet index is used as a starting point for inserting arm sheets
      
     Dim ws  As Worksheet
     Dim j As Integer
@@ -187,12 +101,15 @@ Sub Data_collection()
 
     Dim ws_currBudgetDetails As Worksheet
     
-    'Prevent screen updates during macro
     Application.StatusBar = "Starting import... "
-    Application.ScreenUpdating = False
     
-    'turn off calculation to speed up the code
-    Application.Calculation = xlManual
+    ' 1. Optimization Stage: Turn off background processes
+    Application.ScreenUpdating = False
+    Application.Calculation = xlCalculationManual
+    Application.DisplayAlerts = False
+    Application.EnableEvents = False       ' Also disables background worksheet triggers
+
+    On Error GoTo ErrorHandler ' Prevents Excel from locking up if your code crashes
     
     'Unprotect workbook to allow changes
     ActiveWorkbook.Unprotect
@@ -334,28 +251,8 @@ Sub Data_collection()
             
             'map grid
             currSheetGrid.MapSheet ws_currBudgetDetails
-            
-'            'rows
-''            budgetDetails_armNameRow = Utilities.FindRow(sht_firstBudgetDetails, "Arm Name")
-''            budgetDetails_oncoreSegmentsRow = Utilities.FindRow(sht_firstBudgetDetails, "OnCore Segments")
-''            budgetDetails_oncoreVisitsRow = Utilities.FindRow(sht_firstBudgetDetails, "OnCore Visits")
-''            budgetDetails_firstProcedureRow = Utilities.FindRow(sht_firstBudgetDetails, "First Procedure")
-''            budgetDetails_lastProcedureRow = Utilities.FindRow(sht_firstBudgetDetails, "Last Procedure")
-''            buddetDetails_piAdminHrsRow = Utilities.FindRow(sht_firstBudgetDetails, "First Admin Effort")
-'
-'            'columns
-''            budgetDetails_oncoreProceduresColumn = Utilities.FindColumn(sht_firstBudgetDetails, "OnCore Procedures")
-''            budgetDetails_armNameColumn = budgetDetails_oncoreProceduresColumn
-''            budgetDetails_cptCodesColumn = Utilities.FindColumn(sht_firstBudgetDetails, "CPT Code")
-''            budgetDetails_firstVisitColumn = Utilities.FindColumn(sht_firstBudgetDetails, "First Visit")
-''            budgetDetails_lastVisitColumn = Utilities.FindColumn(sht_firstBudgetDetails, "Last Visit")
-''            budgetDetails_oncoreCommentsColumn = Utilities.FindColumn(sht_firstBudgetDetails, "OnCore Comments")
 
             budgetDetails_numberOfDefaultProcedureRows = currSheetGrid.row_lastProcedurePlus1 - currSheetGrid.row_firstProcedure
-
-            'write title for oakland column
-            'this becomes the search by element later when we connect elements on Budget Summary
-'no longer used            Cells(budgetDetails_bch_portion_arm_totals_title_row, budgetDetails_original_bch_portion_arm_totals_column).Value = budgetDetails_bch_portion_title
             
             If j = 1 Then
                 firstArmSname = Sname   'store first Arm name
@@ -364,24 +261,8 @@ Sub Data_collection()
                 Call mdlDependent.UpdateArmNameDependentAndDriver(wkb_template.Sheets(Sname), firstArmSname, wkb_billing_grid.Sheets(i).Cells(1, 1))
             End If
             
-            'link arm to global assumptions
-'            Call connect_to_global_assumptions(wkb_template, _
-                                                Sname, _
-                                                budgetDetails_firstLocalAssumptionRow, _
-                                                budgetDetails_localAssumptionsMainColumn, _
-                                                firstArmSname)
             
             'Insert rows & columns in Template & copy data from Source file
-            'first, copy over arm name from billing grid to budget
-            'wkb_billing_grid.Sheets(i).Activate
-            'Sheets(i).Select
-            
-            'Call mdlDriver.UpdateArmName(wkb_template.Sheets(Sname), wkb_billing_grid.Sheets(i).Cells(1, 1))
-            
-            'wkb_template.Sheets(Sname).Activate
-            'Cells(currSheetGrid.row_armName, currSheetGrid.column_onCoreProcedures).Select
-            'Selection.PasteSpecial Paste:=xlPasteValues, Operation:=xlNone, SkipBlanks:=False, Transpose:=False
-            'Application.CutCopyMode = False 'Clears Excel Cut/Copy
             
             'second, insert on budget enough rows/columns to fit procedures/visits
             Cells(currSheetGrid.row_firstProcedure, 1).Activate
@@ -403,19 +284,6 @@ Sub Data_collection()
             
             'after rows and columns were inserted, update mapping
             currSheetGrid.MapSheet ws_currBudgetDetails
-
-'            'populate Internal Budget Visit Name IDs
-'            Cells(budgetDetails_visitNamesIdsRow, budgetDetails_visitToCopyColumn - 1).Activate
-'
-'            For k = 0 To (numberOfVisits + 1)
-'                ActiveCell.Offset(0, k).Value = (k + 1)
-'            Next
-            
-'            'populate Internal Budget Procedure IDs
-'            Cells(driversheetgrid.row_firstProcedure, budgetDetails_ibProcedureIdsColumn).Activate
-'            For k = 0 To (numberOfProcedures + budgetDetails_numberOfDefaultProcedureRows - 2)
-'                ActiveCell.Offset(k, 0).Value = (k + 1)
-'            Next
             
             'third, copy all procedures from billing grid to internal budget
             wkb_billing_grid.Sheets(i).Activate
@@ -429,7 +297,7 @@ Sub Data_collection()
             
             ' Set the column width, enable text wrapping, and auto-fit height
             With currSheetGrid.ws.Cells(currSheetGrid.row_firstProcedure, currSheetGrid.column_onCoreProcedures).Resize(numberOfProcedures, 1)
-                .EntireColumn.ColumnWidth = 60
+                .EntireColumn.ColumnWidth = 35              ' changed from 60 to 35 per request from OCTA
                 .WrapText = True
                 'manual calculate
                 Calculate
@@ -451,11 +319,6 @@ Sub Data_collection()
                 Call mdlDependent.MakeSheetDependent(wsDriver, wsDependent)
                 
                 Call mdlInvProcedures.MakeSheetDependent(wsDriver)
-
-
-'TO DO'AddLookupFormulaToInvProceduresSheet(driver sheet, dependent sheet) - later
-                
-
 
             End If
             
@@ -524,51 +387,36 @@ Sub Data_collection()
                                                 ContractNo, _
                                                 CalendarVersion, _
                                                 ShortTitle)
-     
-'    For i = sheetInsertionPlaceIndex + 1 To sheetInsertionPlaceIndex + j
-'        Sname = wkb_template.Sheets(i).Name
-'
-'
-'    Next
-    
     
     Application.ScreenUpdating = True
     Application.StatusBar = "Import in progress... finishing"
     Application.ScreenUpdating = False
 
-    'VK 14Mar25 We decided against protecting "Arm" sheets
-    'Protect sheets
-    'For i = sheetInsertionPlaceIndex + 1 To sheetInsertionPlaceIndex + j
-    '    Call protect_sheet(wkb_template.Worksheets(i))
-    'Next
-    
-    'VK 26Apr23 - no longer protecting "Invoices_Procedures" sheet
-    'Call protect_sheet(wkb_template.Worksheets("Invoices_Procedures"))
-    'VK 14Mar25 - no longer protecting "Invoices_Procedures" sheet
-    'Call protect_sheet(wkb_template.Worksheets("Invoices_Administrative"))
-    Call protect_sheet(wkb_template.Worksheets("Budget Summary"))
-    
-    
-    Application.DisplayAlerts = False
+
+    'Call protect_sheet(wkb_template.Worksheets("Budget Summary"))
         
     'move "Bundled Rates" sheet and open "Budget Summary" sheet
-    'wkb_template.Sheets("Budget Summary").Activate
-    'Sheets("Bundled Rates").Move after:=ActiveSheet
+
     wkb_template.Sheets("Budget Summary").Activate
 
-'    Call delete_sheets(wkb_template)
     Call save_file(wkb_template, GetLocalPath(wkb_billing_grid))
 
     wkb_billing_grid.Close
-        
-    'turn on calculation
-    Application.Calculation = xlAutomatic
-    
-    Application.DisplayAlerts = True
-    Application.ScreenUpdating = True
-    Application.StatusBar = False
     
     MsgBox ("Billing grid import for protocol " & ProtocolNo & " complete!"), vbInformation         'added sound to alert the user that import has finished
+                                                                                                    
+CleanExit:
+    ' 2. Restoration Stage: Safely bring back default settings
+    Application.ScreenUpdating = True
+    Application.Calculation = xlCalculationAutomatic
+    Application.DisplayAlerts = True
+    Application.EnableEvents = True
+    Application.StatusBar = False
+    Exit Sub
+
+ErrorHandler:
+    MsgBox "An error occurred: " & Err.Description, vbCritical, "Error"
+    Resume CleanExit
                                                                                                     
 End Sub
 
@@ -583,7 +431,8 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
     Dim cValueLength As String
     Dim m, n As Integer
     
-    Dim blank_color As Long
+    Dim blank_fill_color As Long
+    Dim non_blank_fill_color As Long
     Dim not_important_cell As Integer
     Dim not_important_cell_font_color As Long
     Dim important_cell As Integer
@@ -593,7 +442,9 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
     'forms_color = RGB(0, 255, 255)
     'central_lab_color = RGB(255, 153, 0)
     
-    blank_color = RGB(217, 217, 217)
+    blank_fill_color = RGB(217, 217, 217)
+    non_blank_fill_color = xlNone
+    
     not_important_cell = -2
     important_cell = -1
     'important_cell_font_color = RGB(0, 191, 255)
@@ -617,7 +468,7 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
             'case1: cell is empty
             'color tells the user that the cells was processed
             If cValueLength = 0 Then
-               myArray_color(m, n) = blank_color
+               myArray_color(m, n) = blank_fill_color
 
             'case2a: "R"
             ElseIf cValueLength = 1 And cValue Like "R" Then
@@ -686,54 +537,6 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
             Else
                 myArray_freq(m, n) = cValue
                 myArray_color(m, n) = not_important_cell
-
-            'case5a: "S1"
-            'ElseIf cValueLength = 2 And cValue Like "S1" Then
-            '    myArray_freq(m, n) = "Routine Care"
-
-            'case5b: "number*S1"
-            'ElseIf cValueLength > 2 And cValue Like "#*S1" Then
-            '    myArray_freq(m, n) = "Routine Care (x" & Left(cValue, cValueLength - 2) & ")"
-                                
-            'case6a: "N(NA)"
-            'ElseIf cValueLength = 5 And cValue Like "N(NA)" Then
-            '    myArray_freq(m, n) = "Bundled Service"
-            
-            'case6b: "number*N(NA)"
-            'ElseIf cValueLength > 5 And cValue Like "#*N(NA)" Then
-            '    myArray_freq(m, n) = "Bundled Service (x" & Left(cValue, cValueLength - 5) & ")"
-                
-            'case7a: "N(NB)"
-            'ElseIf cValueLength = 5 And cValue Like "N(NB)" Then
-            '    myArray_freq(m, n) = "Not Billable"
-                
-            'case7b: "number*N(NB)"
-            'ElseIf cValueLength > 5 And cValue Like "#*N(NB)" Then
-            '    myArray_freq(m, n) = "Not Billable (x" & Left(cValue, cValueLength - 5) & ")"
-                
-            'case8a: "N(NR)"
-            'ElseIf cValueLength = 5 And cValue Like "N(NR)" Then
-            '    myArray_freq(m, n) = "Not Part of the Research Study"
-                
-            'case8b: "number*N(NR)"
-            'ElseIf cValueLength > 5 And cValue Like "#*N(NR)" Then
-            '    myArray_freq(m, n) = "Not Part of the Research Study (x" & Left(cValue, cValueLength - 5) & ")"
-                
-            'case9a: "N(NU)"
-            'ElseIf cValueLength = 5 And cValue Like "N(NU)" Then
-            '    myArray_freq(m, n) = "Not used/performed at this visit"
-                                
-            'case9b: "number*N(NU)"
-            'ElseIf cValueLength > 5 And cValue Like "#*N(NU)" Then
-            '    myArray_freq(m, n) = "Not used/performed at this visit (x" & Left(cValue, cValueLength - 5) & ")"
-                                
-            'case10a: "N(WO)"
-            'ElseIf cValueLength = 5 And cValue Like "N(WO)" Then
-            '    myArray_freq(m, n) = "Write Off"
-
-            'case10b: "N(WO)"
-            'ElseIf cValueLength > 5 And cValue Like "#*N(WO)" Then
-            '    myArray_freq(m, n) = "Write Off (x" & Left(cValue, cValueLength - 5) & ")"
             
             End If
 
@@ -748,19 +551,23 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
                 
         'loop through Array to add colors
         
-        For m = 1 To UB_row_myArray                                                 'rows
-            For n = 1 To UB_column_myArray                                          'columns
-                If IsEmpty(myArray_color(m, n)) Then                                'modifications for for blank cells
-                    .Offset(m - 1, n - 1).Interior.Color = xlNone
-                ElseIf myArray_color(m, n) = not_important_cell Then                'modifications for cells that are not important
-                    .Offset(m - 1, n - 1).Font.Color = not_important_cell_font_color
-                ElseIf myArray_color(m, n) = important_cell Then                    'modifications for important cells
-                    .Offset(m - 1, n - 1).Font.Bold = True
-                    '.Offset(m - 1, n - 1).Font.Color = important_cell_font_color
-                Else                                                                'fill color for all other cells
-                    .Offset(m - 1, n - 1).Interior.Color = myArray_color(m, n)
-                
-                End If
+        For m = 1 To UB_row_myArray                                                     'rows
+            For n = 1 To UB_column_myArray                                              'columns
+            
+                With .Offset(m - 1, n - 1)
+                    If IsEmpty(myArray_color(m, n)) Then                                'modifications for for blank cells
+                        .Interior.Color = non_blank_fill_color
+                    ElseIf myArray_color(m, n) = not_important_cell Then                'modifications for cells that are not important
+                        .Font.Color = not_important_cell_font_color
+                        .Interior.Color = non_blank_fill_color
+                    ElseIf myArray_color(m, n) = important_cell Then                    'modifications for important cells
+                        .Font.Bold = True
+                        .Interior.Color = non_blank_fill_color
+                    Else                                                                'fill color for all other cells
+                        .Interior.Color = myArray_color(m, n)
+                    End If
+                End With
+
             Next n
         Next m
         

@@ -7,7 +7,7 @@ Sub ClearAndAddComment(target As Range)
     Dim oldThreaded As CommentThreaded
     Dim newCommentText As String
     Dim minRow As Integer, maxRow As Integer
-    Dim sponsorRate As Variant, budgetRate As Variant
+    Dim sponsorRateFormula As String, budgetRate As Variant
     Dim targetColumn As Integer, targetRow As Integer
     Dim sponsorRateRng As Range
     
@@ -52,7 +52,7 @@ Sub ClearAndAddComment(target As Range)
     
     ' Apply the modern threaded comment if value <> ""
     If sponsorRateRng.Value <> "" Then
-        sponsorRate = sponsorRateRng.Value
+        sponsorRateFormula = sponsorRateRng.Formula2
         
         ' Clear out any errors from previous lines before setting the trap
         Err.Clear
@@ -63,8 +63,8 @@ Sub ClearAndAddComment(target As Range)
         
         sponsorRateRng.Value = ""
         sponsorRateRng.Parent.Calculate
-        budgetRate = sponsorRateRng.Parent.Cells(targetRow, grid.column_budgetRate)
-        sponsorRateRng.Value = sponsorRate
+        budgetRate = sponsorRateRng.Parent.Cells(targetRow, grid.column_budgetRate).Value
+        sponsorRateRng.Formula2 = sponsorRateFormula
 
 CleanExit:
         Application.EnableEvents = True
