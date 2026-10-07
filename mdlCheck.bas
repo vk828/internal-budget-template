@@ -40,9 +40,7 @@ Sub InsertRowsForCheckCell()
     If requiredRows = 0 Or requiredRows = availableRows Or availableRows < 1 Then
         Exit Sub
     Else
-        Application.ScreenUpdating = False
-        Application.Calculation = xlCalculationManual
-        Application.EnableEvents = False
+        Utilities.TurnOffBackground
         
         ' if there are more than one available rows remove all but 1
         If availableRows > 1 Then targetCell.Offset(1, 0).Resize(availableRows - 1).EntireRow.Delete
@@ -50,10 +48,7 @@ Sub InsertRowsForCheckCell()
         'insert rows
         If requiredRows > 1 Then targetCell.Offset(1, 0).Resize(requiredRows - 1).EntireRow.Insert shift:=xlDown
 
-        Application.ScreenUpdating = True
-        Application.Calculation = xlCalculationAutomatic
-        Application.EnableEvents = True
-        
+        Utilities.TurnOnBackground
     End If
 
 End Sub
@@ -76,15 +71,13 @@ Private Function CountFormulaRows(ByVal targetCell As Range) As Integer
     
     Set ws = targetCell.Worksheet
         
-    Application.ScreenUpdating = False
-    Application.Calculation = xlCalculationManual
-    Application.EnableEvents = False
+    Utilities.TurnOffBackground
 
     'add rows to enable spill
     targetCell.Offset(1, 0).Resize(emptyRows).EntireRow.Insert shift:=xlDown
     
     'calculate to force the formula to spill
-    Application.Calculate
+    ws.Calculate
     
     ' Attempt to capture the intended spill range using the "#" operator
     On Error Resume Next
@@ -96,8 +89,20 @@ Private Function CountFormulaRows(ByVal targetCell As Range) As Integer
     'delete rows that were added earlier
     targetCell.Offset(1, 0).Resize(emptyRows).EntireRow.Delete
     
-    Application.ScreenUpdating = True
-    Application.Calculation = xlCalculationAutomatic
-    Application.EnableEvents = True
+    Utilities.TurnOnBackground
+    
+End Function
 
+Function CheckForSpillError(cell As Range) As Boolean
+    ' Step 1: Ensure the cell actually contains an error to prevent a Type Mismatch crash
+    If IsError(cell.Value) Then
+        ' Step 2: Check if that error is specifically a #SPILL! error
+        If cell.Value = CVErr(xlErrSpill) Then
+            CheckForSpillError = True
+            Exit Function
+        End If
+    End If
+    
+    ' Default return value if it's not a #SPILL! error
+    CheckForSpillError = False
 End Function

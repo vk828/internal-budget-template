@@ -1046,18 +1046,20 @@ Sub ShowPotentialIssues()
 
     Dim grid As New clsGrid
     Dim ws As Worksheet
+    Dim isSpillError As Boolean
     
     Set ws = ActiveSheet
     grid.MapSheetForCheck ws
 
     ' abandon the sub if the label(s) it requires are missing
-    If (grid.row_checkCell = 0 Or grid.row_firstTotalEffort = 0) Then Exit Sub
+    If (grid.row_checkCell = 0 Or _
+        grid.row_firstTotalEffort = 0 Or _
+        grid.column_onCoreProcedures = 0) Then Exit Sub
+    
+    isSpillError = mdlCheck.CheckForSpillError(ws.Cells(grid.row_checkCell, grid.column_onCoreProcedures))
     
     Dim btn As Shape
     Set btn = ActiveSheet.Shapes(Application.Caller)
-    
-    ' the code relies on these two labeles. If they are not present, exit sub
-    If (grid.row_checkCell = 0 Or grid.row_firstTotalEffort = 0) Then Exit Sub
     
     mdlCheck.InsertRowsForCheckCell
     grid.MapSheetForCheck ws
@@ -1065,6 +1067,9 @@ Sub ShowPotentialIssues()
     With ws
         If btn.TextFrame2.TextRange.Text = btnShowMsg_check Then
             btn.TextFrame2.TextRange.Text = btnHideMsg_check
+            'unhide rows
+            .Rows(grid.row_checkCell & ":" & grid.row_firstTotalEffort - 2).Hidden = False
+        ElseIf isSpillError Then
             'unhide rows
             .Rows(grid.row_checkCell & ":" & grid.row_firstTotalEffort - 2).Hidden = False
         Else
