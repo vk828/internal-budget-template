@@ -1,12 +1,14 @@
 Attribute VB_Name = "mdlInitialImport"
-'###############################################################################################################################
-'[VK 21July23] Between Spring 2022 and Summer 2023 Vadim Krifuks and Man Ming Tse with involvement of other OCTA staff
-'redesigned OCTA Internal Budget Template. The initial release, which took place in July 2022, was followed by iterative
-'releases throughout the following year. These incremental improvements largely polished the design and completed automation.
-'The excel workbook was largely redesigned and code rewritten.
-'While general billing grid import remained, the template has been mostly redesigned to have flexibility, clarity and
-'consistency. Vadim and Man Ming expect to introduce future improvements but expect them to be of a smaller scale.
-'###############################################################################################################################
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
 
 'this module for import of Billing grid
 Option Explicit ' Force explicit variable declaration
@@ -17,11 +19,20 @@ Dim CalendarVersion         As String
 Dim Sponsor                 As String
 Dim ContractNo              As String
 Dim ShortTitle              As String
+Dim AccrualGoal             As Integer
 Dim armName                 As String
 
+Public Const invAdminName As String = "INV_Admin"
+Public Const invProceduresName As String = "INV_Procedures"
+Public Const salaryCalcsName As String = "Salary Calculations"
+Public Const budgetSummaryName As String = "Budget Summary"
+Public Const bundledRatesName As String = "Bundled Rates"
+Public Const armTemplateName As String = "Arm_Template"
+Public Const startName As String = "Start"
+Public Const backendName As String = "Backend"
 
 Private Sub Button1_Click()
-    Data_collection
+    InitialImport
 End Sub
 
 Function Budget_macro_Select_File_Or_Files_Mac()
@@ -62,11 +73,11 @@ End Function
 
 
 
-Sub Data_collection()
+Sub InitialImport()
 'main routine to import billing grid
     
     Dim billingGrid_lastRowWithChildRows As Integer
-    Dim billingGrid_lastRowAfterChildRowsRemoved As Long
+    Dim billingGrid_lastRowAfterChildRowsRemoved As Integer
     Dim billingGrid_lastColumn As Long
     Dim wkb_template As Workbook                                'Template
     Dim wkb_billing_grid As Workbook                            'Billing Grid
@@ -104,11 +115,8 @@ Sub Data_collection()
     Application.StatusBar = "Starting import... "
     
     ' 1. Optimization Stage: Turn off background processes
-    Application.ScreenUpdating = False
-    Application.Calculation = xlCalculationManual
-    Application.DisplayAlerts = False
-    Application.EnableEvents = False       ' Also disables background worksheet triggers
-
+    Utilities.TurnOffBackground
+    
     On Error GoTo ErrorHandler ' Prevents Excel from locking up if your code crashes
     
     'Unprotect workbook to allow changes
@@ -124,12 +132,13 @@ Sub Data_collection()
     'Assigning name for this Workbook (Template file)
     Set wkb_template = ActiveWorkbook
     
-    sheetInsertionPlaceIndex = wkb_template.Sheets("Invoices_Procedures").Index
+    If Not Utilities.TryOpenBillingGrid Then GoTo CleanExit
     
-    Call OpenBillingGrid
     Call SetWorkbookAutoSave(ActiveWorkbook, False) 'turn off autosave
     
     Set wkb_billing_grid = ActiveWorkbook
+    
+    sheetInsertionPlaceIndex = wkb_template.Sheets(invProceduresName).Index
     
     Call get_protocol_info(wkb_billing_grid)
     
@@ -165,11 +174,11 @@ Sub Data_collection()
                 
                 'insert columns for copying event codes then CPT codes
                 Sheets(i).Columns("B:C").Insert shift:=xlToRight
-                billingGrid_lastRowWithChildRows = Sheets(i).Range("A" & Rows.Count).End(xlUp).Row
+                billingGrid_lastRowWithChildRows = Utilities.FindLastRow(Sheets(i).Columns(1))
     
                 'Extracting Event Code (88------) from Child rows of Procedures
                 Sheets(i).Select
-                Range("B5").Formula = "=IFERROR(LEFT(IF(FIND(""(88"",TRIM(R[1]C[-1])),RIGHT(TRIM(R[1]C[-1]),9),""""),8),"""")"
+                Range("B5").formula = "=IFERROR(LEFT(IF(FIND(""(88"",TRIM(R[1]C[-1])),RIGHT(TRIM(R[1]C[-1]),9),""""),8),"""")"
                 Sheets(i).Range("B5").Select
                 Selection.AutoFill destination:=Range("B5:B" & billingGrid_lastRowWithChildRows), Type:=xlFillDefault
                                 
@@ -192,7 +201,7 @@ Sub Data_collection()
                 
                 'Lookup CPT Code from Event Code in Common Procedures sheet of Template
                 Sheets(i).Select
-                billingGrid_lastRowAfterChildRowsRemoved = Sheets(i).Range("A" & Rows.Count).End(xlUp).Row
+                billingGrid_lastRowAfterChildRowsRemoved = Utilities.FindLastRow(Sheets(i).Columns(1))
                 
                 'number of procedures that are listed on the Billing Grid
                 numberOfProcedures = billingGrid_lastRowAfterChildRowsRemoved - 4
@@ -204,26 +213,26 @@ Sub Data_collection()
                 
                 With Sheets(i)
                     .Columns("B:B").Delete
-                    billingGrid_lastColumn = .Cells(1, .Columns.Count).End(xlToLeft).Column
+                    billingGrid_lastColumn = .Cells(2, .Columns.Count).End(xlToLeft).column
                 End With
                 
                 'Remove Footnotes from procedure names, visit headers, and visit grid
-                Call remove_footnotes(ActiveSheet.Range(Cells(4, 1), Cells(billingGrid_lastRowAfterChildRowsRemoved, billingGrid_lastColumn - 1)).Cells)
+                Call Utilities.RemoveFootnotes(ActiveSheet.Range(Cells(4, 1), Cells(billingGrid_lastRowAfterChildRowsRemoved, billingGrid_lastColumn - 1)).Cells)
             
                 'trim procedure descriptions to remove potential leading space characters
-                Call trim_procedure_descriptons(ActiveSheet.Range(Cells(5, 1), Cells(billingGrid_lastRowAfterChildRowsRemoved, 1)))
+                Call Utilities.TrimProcedureDescriptons(ActiveSheet.Range(Cells(5, 1), Cells(billingGrid_lastRowAfterChildRowsRemoved, 1)))
             Else
                 
                 'insert a column to match the structure of the first arm
                 Sheets(i).Columns("B:B").Insert shift:=xlToRight
-                billingGrid_lastRowWithChildRows = Sheets(i).Cells(Rows.Count, 1).End(xlUp).Row
+                billingGrid_lastRowWithChildRows = Utilities.FindLastRow(Sheets(i).Columns(1))
                                 
                 'Delete Child Rows
                 Call delete_child_rows(Sheets(i), 5, billingGrid_lastRowWithChildRows)
                                 
                 With Sheets(i)
-                    billingGrid_lastRowAfterChildRowsRemoved = .Cells(.Rows.Count, 1).End(xlUp).Row
-                    billingGrid_lastColumn = .Cells(1, .Columns.Count).End(xlToLeft).Column
+                    billingGrid_lastRowAfterChildRowsRemoved = Utilities.FindLastRow(.Columns(1))
+                    billingGrid_lastColumn = .Cells(2, .Columns.Count).End(xlToLeft).column
                     
                     'copy/paste procedure descriptions from the first arm to avoid removing footnotes
                     With wkb_billing_grid.Sheets(billingGrid_firstArmSheetNumber)
@@ -233,7 +242,7 @@ Sub Data_collection()
                     Application.CutCopyMode = False 'Clears Excel Cut/Copy
                 
                     'Remove Footnotes from visit headers, and visit grid
-                    Call remove_footnotes(.Range(.Cells(4, 3), .Cells(billingGrid_lastRowAfterChildRowsRemoved, billingGrid_lastColumn - 1)).Cells)
+                    Call Utilities.RemoveFootnotes(.Range(.Cells(4, 3), .Cells(billingGrid_lastRowAfterChildRowsRemoved, billingGrid_lastColumn - 1)).Cells)
                 End With
                 
             End If
@@ -242,7 +251,7 @@ Sub Data_collection()
                                     
             'Add Budget Details sheet to the template
             wkb_template.Activate
-            wkb_template.Sheets("Arm_Template").Activate
+            wkb_template.Sheets(armTemplateName).Activate
             ActiveSheet.Copy after:=Worksheets(sheetInsertionPlaceIndex + j - 1)
             
             Set ws_currBudgetDetails = ActiveSheet
@@ -275,10 +284,10 @@ Sub Data_collection()
             Cells(1, currSheetGrid.column_lastVisitPlus1 - 1).Activate
                         
             'insert columns
-            ActiveCell.EntireColumn.Copy
+            ActiveCell.entireColumn.Copy
             
             If numberOfVisits > 0 Then
-                Range(ActiveCell, ActiveCell.Offset(0, (numberOfVisits - 1))).EntireColumn.Insert shift:=xlToRight
+                Range(ActiveCell, ActiveCell.Offset(0, (numberOfVisits - 1))).entireColumn.Insert shift:=xlToRight
             
             End If
             
@@ -297,11 +306,11 @@ Sub Data_collection()
             
             ' Set the column width, enable text wrapping, and auto-fit height
             With currSheetGrid.ws.Cells(currSheetGrid.row_firstProcedure, currSheetGrid.column_onCoreProcedures).Resize(numberOfProcedures, 1)
-                .EntireColumn.ColumnWidth = 35              ' changed from 60 to 35 per request from OCTA
+                .entireColumn.ColumnWidth = 40              ' changed from 60 to 40 per request from OCTA
                 .WrapText = True
                 'manual calculate
                 Calculate
-                .EntireRow.AutoFit
+                '.EntireRow.AutoFit                         ' rows should not autofit
             End With
             
             'if this is the first arm, copy CPT Codes and add vlookup logic to "Arm_Template" and "Invoices_Procedures" worksheets
@@ -312,7 +321,7 @@ Sub Data_collection()
                 Application.CutCopyMode = False 'Clears Excel Cut/Copy
                                 
                 Set wsDriver = wkb_template.Sheets(firstArmSname)
-                Set wsDependent = wkb_template.Sheets("Arm_Template")
+                Set wsDependent = wkb_template.Sheets(armTemplateName)
                 
                 Call mdlDriver.AddAuditFormula(wsDriver)
                 
@@ -363,18 +372,13 @@ Sub Data_collection()
             
             End If
             
-            Cells(currSheetGrid.row_firstProcedure, currSheetGrid.column_onCoreComments).ColumnWidth = 60
+            Cells(currSheetGrid.row_firstProcedure, currSheetGrid.column_onCoreComments).ColumnWidth = 50
             
         End If
     Next
     
     'All Arm specific budget details sheets are now imported
-    
-   'connect invoices sheets to the global assumptions
-    Application.ScreenUpdating = True
-    Application.StatusBar = "Import in progress... updating Invoices"
-    Application.ScreenUpdating = False
-    
+        
     'update Budget Summary sheet and connect it to data from arms
     Application.ScreenUpdating = True
     Application.StatusBar = "Import in progress... updating Budget Summary"
@@ -386,18 +390,20 @@ Sub Data_collection()
                                                 ProtocolNo, _
                                                 ContractNo, _
                                                 CalendarVersion, _
-                                                ShortTitle)
+                                                ShortTitle, _
+                                                AccrualGoal)
     
     Application.ScreenUpdating = True
     Application.StatusBar = "Import in progress... finishing"
     Application.ScreenUpdating = False
 
 
-    'Call protect_sheet(wkb_template.Worksheets("Budget Summary"))
+    'Call protect_sheet(wkb_template.Worksheets(budgetSummaryName))
         
     'move "Bundled Rates" sheet and open "Budget Summary" sheet
-
-    wkb_template.Sheets("Budget Summary").Activate
+    
+    ManageSheets wkb_template
+    wkb_template.Sheets(budgetSummaryName).Activate
 
     Call save_file(wkb_template, GetLocalPath(wkb_billing_grid))
 
@@ -407,10 +413,8 @@ Sub Data_collection()
                                                                                                     
 CleanExit:
     ' 2. Restoration Stage: Safely bring back default settings
-    Application.ScreenUpdating = True
-    Application.Calculation = xlCalculationAutomatic
-    Application.DisplayAlerts = True
-    Application.EnableEvents = True
+    Utilities.TurnOnBackground
+    
     Application.StatusBar = False
     Exit Sub
 
@@ -638,9 +642,10 @@ Private Function clean_string(str As String)
     
 End Function
 
-Private Sub delete_sheets(wkb As Workbook)
-    wkb.Sheets("Arm_Template").Delete
-    wkb.Sheets("Start").Delete
+Private Sub ManageSheets(wkb As Workbook)
+    MakeSheetDriver wkb.Sheets(armTemplateName)
+    wkb.Sheets(armTemplateName).Visible = xlSheetVeryHidden
+    wkb.Sheets(startName).Delete
 End Sub
 
 Private Sub get_protocol_info(wkb_billing_grid As Workbook)
@@ -657,155 +662,9 @@ Private Sub get_protocol_info(wkb_billing_grid As Workbook)
         Else
             ShortTitle = Right(.Range("A3").Value, Len(.Range("A3").Value) - 13)
         End If
+        AccrualGoal = CInt(Right(.Range("a2").Value, Len(.Range("a2").Value) - 25))
     End With
 
-End Sub
-
-'this function writes BUDGET summary of an arm to a table on a destination sheet
-Private Sub get_arm_budget_summary(wkb As Workbook, _
-                                    destination_sheet_name As String, _
-                                    arm_sheet_name As String, _
-                                    destination_sheet_cur_row As Integer, _
-                                    arm_name_row As Integer, _
-                                    arm_name_col As Integer, _
-                                    source_totals_first_row, _
-                                    source_grand_arm_totals_column As Integer, _
-                                    source_bch_portion_arm_totals_column As Integer)
-
-    Dim destination_first_column As Integer
-    destination_first_column = 2
-    
-    Dim destination_number_of_participants_column As Integer
-    destination_number_of_participants_column = 9
-    
-    Dim destination_number_of_participants_cell As String
-    destination_number_of_participants_cell = wkb.Sheets(destination_sheet_name).Cells(destination_sheet_cur_row, destination_number_of_participants_column).Address(False, False)
-
-    With wkb.Sheets(destination_sheet_name)
-    
-        'add arm name
-        .Cells(destination_sheet_cur_row, destination_first_column).Formula = "=concat(" & Chr(34) & Right(arm_sheet_name, Len(arm_sheet_name) - 15) & Chr(34) & "," & Chr(34) & " - " & Chr(34) & ", " _
-                                                                            & wkb.Sheets(arm_sheet_name).Cells(arm_name_row, arm_name_col).Address(external:=True) & ")"
-        
-        'pull per patient costs from arm
-        .Cells(destination_sheet_cur_row, destination_first_column + 1).Formula = "=" & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row, source_grand_arm_totals_column).Address(external:=True)
-        .Cells(destination_sheet_cur_row, destination_first_column + 2).Formula = "=" & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 1, source_grand_arm_totals_column).Address(external:=True)
-        
-        .Cells(destination_sheet_cur_row, destination_first_column + 3).Formula = "=" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 1).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
-                                                                & "+" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 2).Address(RowAbsolute:=False, ColumnAbsolute:=False)
-        
-        .Cells(destination_sheet_cur_row, destination_first_column + 4).Formula = "=" & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 3, source_grand_arm_totals_column).Address(external:=True)
-        .Cells(destination_sheet_cur_row, destination_first_column + 5).Formula = "=" & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 4, source_grand_arm_totals_column).Address(external:=True)
-        
-        .Cells(destination_sheet_cur_row, destination_first_column + 6).Formula = "=" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 3).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
-                                                                & "+" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 4).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
-                                                                & "+" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 5).Address(RowAbsolute:=False, ColumnAbsolute:=False)
-            
-        'pull BCH OAK costs from arm
-        .Cells(destination_sheet_cur_row, destination_first_column + 14).Formula = "=" _
-                                                                & "SUM(" _
-                                                                & wkb.Sheets(arm_sheet_name).Range(wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row, source_bch_portion_arm_totals_column), _
-                                                                                                    wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 1, source_bch_portion_arm_totals_column)).Address(external:=True) _
-                                                                & ")*" & destination_number_of_participants_cell
-        
-        
-        .Cells(destination_sheet_cur_row, destination_first_column + 15).Formula = "=" _
-                                                                & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 3, source_bch_portion_arm_totals_column).Address(external:=True) _
-                                                                & " * " & destination_number_of_participants_cell
-                                                                
-        .Cells(destination_sheet_cur_row, destination_first_column + 16).Formula = "=" _
-                                                                & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 4, source_bch_portion_arm_totals_column).Address(external:=True) _
-                                                                & " * " & destination_number_of_participants_cell
-                                                                
-        .Cells(destination_sheet_cur_row, destination_first_column + 17).Formula = "=" _
-                                                                & "sum(" & Cells(destination_sheet_cur_row, destination_first_column + 14).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
-                                                                & ":" & Cells(destination_sheet_cur_row, destination_first_column + 16).Address(RowAbsolute:=False, ColumnAbsolute:=False) & ")"
-
-    End With
-End Sub
-
-'this function writes EFFORT summary of an arm to a table on a destination sheet
-'Chr(34) - "
-Private Sub get_arm_effort_summary(wkb As Workbook, _
-                                    destination_sheet_name As String, _
-                                    arm_sheet_name As String, _
-                                    destination_sheet_cur_row As Integer, _
-                                    arm_name_row As Integer, _
-                                    arm_first_total_effort_row As Integer, _
-                                    arm_first_total_effort_col As Integer, _
-                                    first_inflated_rate_row As Integer, _
-                                    inflated_rate_col As Integer)
-
-    With wkb.Worksheets(destination_sheet_name)
-    
-        'add arm name
-        .Cells(destination_sheet_cur_row, 2).Formula = "=" & Cells(arm_name_row, 2).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-                
-        'add roles and rates
-        '=CONCAT("Total PI Effort, hours | ", DOLLAR('Arm_Template'!$AJ$22),"/hr")
-        '=CONCAT("Total CRC Effort, hours | ", DOLLAR('Arm_Template'!$AJ$23),"/hr")
-        '=CONCAT("of Total CRC Effort Directly Budgeted, hours | ", DOLLAR('Arm_Template'!$AJ$23),"/hr")
-        '=CONCAT("of Total CRC Effort Indirectly Budgeted (Budget Surplus/Deficit), hours | ", DOLLAR('Arm_Template'!$AJ$23),"/hr")
-        '=CONCAT("Total NP/Research Nurse Effort, hours | ", DOLLAR('Arm_Template'!$AJ$24),"/hr")
-        '=CONCAT("Total PPM Effort, hours, | ", DOLLAR('Arm_Template'!$AJ$25),"/hr")
-        '=CONCAT("Total Lead CRC Effort, hours | ", DOLLAR('Arm_Template'!$AJ$26),"/hr")
-        '=CONCAT("Total Post Award Effort, hours | ", DOLLAR('Arm_Template'!$AJ$27),"/hr")
-        
-        .Cells(destination_sheet_cur_row + 1, 2).Formula = "=CONCAT(" & Chr(34) & "Total PI Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-        
-        .Cells(destination_sheet_cur_row + 2, 2).Formula = "=CONCAT(" & Chr(34) & "Total CRC Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-        
-        .Cells(destination_sheet_cur_row + 3, 2).Formula = "=CONCAT(" & Chr(34) & "of Total CRC Effort Directly Budgeted, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-        
-        .Cells(destination_sheet_cur_row + 4, 2).Formula = "=CONCAT(" & Chr(34) & "of Total CRC Effort Indirectly Budgeted (Budget Surplus/Deficit), hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-
-        .Cells(destination_sheet_cur_row + 5, 2).Formula = "=CONCAT(" & Chr(34) & "Total NP/Research Nurse Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 2, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-
-        .Cells(destination_sheet_cur_row + 6, 2).Formula = "=CONCAT(" & Chr(34) & "Total PPM Effort, hours, | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 3, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-
-        .Cells(destination_sheet_cur_row + 7, 2).Formula = "=CONCAT(" & Chr(34) & "Total Lead CRC Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 4, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-
-        .Cells(destination_sheet_cur_row + 8, 2).Formula = "=CONCAT(" & Chr(34) & "Total Post Award Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 5, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
-
-        
-        'pull Study Team's effort from arm sheet - effort per arm per patient
-        .Cells(destination_sheet_cur_row + 1, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 2, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 1, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 3, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 2, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 4, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 3, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 5, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 4, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 6, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 5, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 7, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 6, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 8, 3).Formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 7, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        
-        'link number of patients for arm to number of patients listed in the "per arm budget summary" section
-        .Cells(destination_sheet_cur_row + 1, 4).Formula = "=" & Cells(arm_name_row, 9).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-        
-        'calculate total Study Team's effort for arm - effort per arm for all patients
-        .Cells(destination_sheet_cur_row + 1, 5).Formula = "=" & Cells(destination_sheet_cur_row + 1, 4).Address & "*" & Cells(destination_sheet_cur_row + 1, 3).Address(RowAbsolute:=False, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 1, 5).Copy
-        .Range(.Cells(destination_sheet_cur_row + 2, 5), .Cells(destination_sheet_cur_row + 8, 5)).PasteSpecial xlPasteFormulas
-        Application.CutCopyMode = False 'Clears Excel Cut/Copy
-
-        'calculate total Study Team's effort for arm - effort per arm for all patients
-        .Cells(destination_sheet_cur_row + 1, 8).Formula = "=" & Cells(destination_sheet_cur_row + 1, 7).Address & "*" & Cells(destination_sheet_cur_row + 1, 6).Address(RowAbsolute:=False, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 1, 8).Copy
-        .Range(.Cells(destination_sheet_cur_row + 2, 8), .Cells(destination_sheet_cur_row + 8, 8)).PasteSpecial xlPasteFormulas
-        Application.CutCopyMode = False 'Clears Excel Cut/Copy
-    End With
 End Sub
 
 'this function deletes child rows from arms on the billing grid
@@ -826,31 +685,6 @@ Private Sub delete_child_rows(currSheet As Worksheet, firstRow As Integer, lastR
 
 End Sub
 
-'this function removes footnotes from cells of a provided range
-Private Sub remove_footnotes(userRange As Range)
-
-    Dim currCell                As Range
-    Dim textLengthCounter       As Integer
-    Dim writeValueFlag          As Boolean
-
-    writeValueFlag = False
-    
-    For Each currCell In userRange
-        If currCell.Value <> "" Then
-            textLengthCounter = Len(currCell.Value)
-                Do While textLengthCounter > 0 And currCell.Characters(textLengthCounter, 1).Font.Superscript = True
-                    textLengthCounter = textLengthCounter - 1
-                    writeValueFlag = True
-                Loop
-            If writeValueFlag Then
-                currCell.Value = Left(currCell.Value, textLengthCounter)
-                writeValueFlag = False
-            End If
-            
-        End If
-    Next
-
-End Sub
 
 Private Sub add_segment_names_to_all_columns(segmentsRange As Range)
 'this function unmerges the cells and adds segment names to all empty cells
@@ -867,17 +701,6 @@ Private Sub add_segment_names_to_all_columns(segmentsRange As Range)
         Set prevCell = currCell
     Next
 
-
-End Sub
-
-'this function trims/removes spaces leading to or after text in cells
-Private Sub trim_procedure_descriptons(userRange As Range)
-
-    Dim currCell                As Range
-    
-    For Each currCell In userRange
-        currCell.Value = Application.WorksheetFunction.Trim(Application.WorksheetFunction.Clean(currCell.Value))
-    Next
 
 End Sub
 
@@ -920,29 +743,5 @@ Private Function GetLocalPath(wb As Workbook) As String
         GetLocalPath = wb.Path
     End If
 End Function
-
-Private Sub OpenBillingGrid()
-
-    Dim source                 As String
-    'Opening Source file from location
-    'Logic updated to determine OS is Win or Mac then use appropriate method for select file dialogue
-    If Not Application.OperatingSystem Like "*Mac*" Then
-        ' Is Windows.
-        source = Application.GetOpenFilename("Excel-files,*.xlsx", 1, "Select the Source file", "Open", False)
-        If source = "False" Then Exit Sub
-    Else
-        ' Is a Mac and will test if running Excel 2011 or higher.
-        If Val(Application.Version) > 16 Then
-            source = Budget_macro_Select_File_Or_Files_Mac
-            source = Replace(source, ":", "/")
-            source = Replace(source, "Macintosh HD", "")
-        ElseIf Val(Application.Version) > 14 Then
-            source = Budget_macro_Select_File_Or_Files_Mac
-        End If
-    End If
-    
-    Workbooks.Open source
-
-End Sub
 
 

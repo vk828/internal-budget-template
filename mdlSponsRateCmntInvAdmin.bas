@@ -1,4 +1,15 @@
 Attribute VB_Name = "mdlSponsRateCmntInvAdmin"
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
+
 Option Explicit
 
 Sub ClearAndAddComment(target As Range)
@@ -13,11 +24,16 @@ Sub ClearAndAddComment(target As Range)
     
     grid.MapSheet target.Parent
     
+    ' if labels the macro relies on are not on the sheet, do nothing
+    If (grid.row_start = 0 Or _
+        grid.row_end = 0 Or _
+        grid.column_sponsorRate = 0 Or _
+        grid.column_firstEffort = 0 Or _
+        grid.column_costWoInflation = 0 Or _
+        grid.column_budgetRate = 0) Then Exit Sub
+
     ' Exit instantly if multiple cells are changed at once
     If target.CountLarge > 1 Then Exit Sub
-    
-    ' Exit if either bounding row labels cannot be found
-    If grid.row_start = 0 Or grid.row_end = 0 Then Exit Sub
     
     ' Determine the upper and lower row boundaries
     If grid.row_start < grid.row_end Then
@@ -29,18 +45,19 @@ Sub ClearAndAddComment(target As Range)
     End If
     
     ' Check Row Range: Exit if the edited cell is outside the boundaries
-    targetRow = target.Row
+    targetRow = target.row
     If targetRow < minRow Or targetRow > maxRow Then Exit Sub
     
     ' Exit if target is not the sponsor rate column
     'OR
     ' if there is no sponsor rate <> "" and the target is outside of cells that may change the cost
-    targetColumn = target.Column
+    targetColumn = target.column
     Set sponsorRateRng = target.Parent.Cells(targetRow, grid.column_sponsorRate)
     If targetColumn <> grid.column_sponsorRate Then
         If sponsorRateRng.Value = "" Then
             Exit Sub
-            ElseIf targetColumn < grid.column_sponsorFee Or targetColumn > grid.column_costWoInflation Then Exit Sub
+        ElseIf targetColumn < grid.column_firstEffort Or targetColumn > grid.column_costWoInflation Then
+            Exit Sub
         End If
     End If
         
@@ -62,7 +79,7 @@ Sub ClearAndAddComment(target As Range)
         Application.ScreenUpdating = False
         
         sponsorRateRng.Value = ""
-        sponsorRateRng.Parent.Calculate
+        sponsorRateRng.Rows.Calculate
         budgetRate = sponsorRateRng.Parent.Cells(targetRow, grid.column_budgetRate).Value
         sponsorRateRng.Formula2 = sponsorRateFormula
 

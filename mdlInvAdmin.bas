@@ -1,4 +1,15 @@
 Attribute VB_Name = "mdlInvAdmin"
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
+
 Option Explicit
 
 Sub UpdateStrikethrough(ws As Worksheet)
@@ -21,14 +32,15 @@ Sub UpdateStrikethrough(ws As Worksheet)
     For Each cell In targetRange
         isMatch = False
         
-        If LCase(cell.Value) = "n/a" Then
+        If LCase(cell.Value) = "n/a" Or LCase(cell.Value) = "na" Then
             isMatch = True
         End If
         
         ' Target columns C through Z for the current row
-        Set patternRange = ws.Range(ws.Cells(cell.Row, grid.column_firstEffort), ws.Cells(cell.Row, grid.column_feeTableComment))
+        Set patternRange = ws.Range(ws.Cells(cell.row, grid.column_firstEffort), ws.Cells(cell.row, grid.column_feeTableComment))
         
-        Set strikeThroughRange = Union(patternRange, ws.Cells(cell.Row, grid.column_intBdgtFee))
+        'Set strikeThroughRange = Union(patternRange, ws.Cells(cell.row, grid.column_intrBdgtFee))
+        Set strikeThroughRange = ws.Cells(cell.row, grid.column_intrBdgtFee)     'updated per OCTA request
         
          If isMatch Then
             ' 1. MASK ROW FRAGMENT: Apply gray crosshatch pattern

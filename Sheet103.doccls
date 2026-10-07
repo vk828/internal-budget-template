@@ -1,0 +1,5 @@
+﻿Option Explicit
+
+Private Sub Worksheet_Change(ByVal target As Range)
+    mdlBudgetSummary.ResetMainTable target
+End Sub

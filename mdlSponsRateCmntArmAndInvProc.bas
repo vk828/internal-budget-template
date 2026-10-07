@@ -1,4 +1,15 @@
 Attribute VB_Name = "mdlSponsRateCmntArmAndInvProc"
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
+
 Option Explicit
 
 Sub ClearAndAddCommentProcedures(target As Range)
@@ -12,12 +23,17 @@ Sub ClearAndAddCommentProcedures(target As Range)
     Dim sponsorRateRng As Range
     
     grid.MapSheetForAutoComment target.Parent
+
+    ' if labels the macro relies on are not on the sheet, do nothing
+    If (grid.row_firstProcedure = 0 Or _
+        grid.row_lastProcedurePlus1 = 0 Or _
+        grid.column_sponsorRate = 0 Or _
+        grid.column_chargemaster = 0 Or _
+        grid.column_cptCode = 0 Or _
+        grid.column_budgetRate = 0) Then Exit Sub
     
     ' Exit instantly if multiple cells are changed at once
     If target.CountLarge > 1 Then Exit Sub
-    
-    ' Exit if either bounding row labels cannot be found
-    If grid.row_firstProcedure = 0 Or grid.row_lastProcedurePlus1 = 0 Then Exit Sub
     
     ' Determine the upper and lower row boundaries
     If grid.row_firstProcedure < grid.row_lastProcedurePlus1 Then
@@ -29,18 +45,19 @@ Sub ClearAndAddCommentProcedures(target As Range)
     End If
     
     ' Check Row Range: Exit if the edited cell is outside the boundaries
-    targetRow = target.Row
+    targetRow = target.row
     If targetRow < minRow Or targetRow > maxRow Then Exit Sub
     
     ' Exit if target is not the sponsor rate column
     'OR
     ' if there is no sponsor rate <> "" and the target is outside of cells that may change the cost
-    targetColumn = target.Column
+    targetColumn = target.column
     Set sponsorRateRng = target.Parent.Cells(targetRow, grid.column_sponsorRate)
     If targetColumn <> grid.column_sponsorRate Then
         If sponsorRateRng.Value = "" Then
             Exit Sub
-            ElseIf targetColumn < grid.column_chargemaster Or targetColumn >= grid.column_budgetRate Then Exit Sub
+        ElseIf (targetColumn <> grid.column_chargemaster And (targetColumn < grid.column_cptCode Or targetColumn >= grid.column_budgetRate)) Then
+            Exit Sub
         End If
     End If
         
@@ -62,7 +79,7 @@ Sub ClearAndAddCommentProcedures(target As Range)
         Application.ScreenUpdating = False
         
         sponsorRateRng.Value = ""
-        sponsorRateRng.Parent.Calculate
+        sponsorRateRng.Rows.Calculate
         budgetRate = sponsorRateRng.Parent.Cells(targetRow, grid.column_budgetRate).Value
         sponsorRateRng.Formula2 = sponsorRateFormula
 
@@ -94,14 +111,16 @@ Sub ClearAndAddCommentEffort(target As Range)
     
     grid.MapSheetForAutoComment target.Parent
     
+    ' if labels the macro relies on are not on the sheet, do nothing
+    If (grid.row_firstAdminEffort = 0 Or _
+        grid.column_sponsorRate = 0 Or _
+        grid.column_budgetRate = 0) Then Exit Sub
+    
     ' Exit instantly if multiple cells are changed at once
     If target.CountLarge > 1 Then Exit Sub
-    
-    ' Exit if a specific row label cannot be found
-    If grid.row_firstAdminEffort = 0 Then Exit Sub
         
     ' Check Row Range: Exit if the edited cell is outside the boundaries
-    targetRow = target.Row
+    targetRow = target.row
     Dim diff As Integer
     diff = targetRow - grid.row_firstAdminEffort
 
@@ -109,17 +128,10 @@ Sub ClearAndAddCommentEffort(target As Range)
     If diff < 1 Or diff > 17 Or (diff Mod 2 = 0) Then Exit Sub
     
     ' Exit if target is not the sponsor rate column
-    'OR
-    ' if there is no sponsor rate <> "" and the target is outside of cells that may change the cost
-    targetColumn = target.Column
+    targetColumn = target.column
     Set sponsorRateRng = target.Parent.Cells(targetRow, grid.column_sponsorRate)
-    If targetColumn <> grid.column_sponsorRate Then
-        If sponsorRateRng.Value = "" Then
-            Exit Sub
-            ElseIf targetColumn < grid.column_chargemaster Or targetColumn >= grid.column_budgetRate Then Exit Sub
-        End If
-    End If
-        
+    If targetColumn <> grid.column_sponsorRate Then Exit Sub
+    
     ' Check if a legacy or threaded comment already exists and delete it to avoid errors
     On Error Resume Next
     If Not sponsorRateRng.Comment Is Nothing Then sponsorRateRng.Comment.Delete
@@ -138,7 +150,7 @@ Sub ClearAndAddCommentEffort(target As Range)
         Application.ScreenUpdating = False
         
         sponsorRateRng.Value = ""
-        sponsorRateRng.Parent.Calculate
+        sponsorRateRng.Rows.Calculate
         budgetRate = sponsorRateRng.Parent.Cells(targetRow, grid.column_budgetRate).Value
         sponsorRateRng.Formula2 = sponsorRateFormula
 

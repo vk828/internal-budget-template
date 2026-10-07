@@ -1,4 +1,15 @@
 Attribute VB_Name = "mdlDriver"
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
+
 Option Explicit
 
 Sub AddAuditFormula(wsDriver As Worksheet)
@@ -39,7 +50,7 @@ Sub UpdateArmNameDependentAndDriver(wsDriver As Worksheet, Optional armName As S
     With wsDriver.Cells(grid.row_armName, grid.column_onCoreProcedures)
         .Value = msg
         .Font.Bold = True
-        .WrapText = True
+        .WrapText = False   'OCTA requested not to wraptext
         ' Unbold everything from the character right after Chr(10) to the end
         .Characters(Start:=position + 1).Font.Bold = False
     End With
@@ -82,7 +93,7 @@ Sub MakeSheetDriver(wsDriver As Worksheet)
         'section three
         For i = 0 To 8
             Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 2 * i, grid.column_firstVisit), grid)
-            Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 1 + 2 * i, grid.column_firstVisit), grid)
+'            Call OverwriteSectionThree(.Cells(grid.row_firstAdminEffort + 1 + 2 * i, grid.column_firstVisit), grid)
         Next i
         
     End With
@@ -95,9 +106,9 @@ End Sub
 Private Sub OverwriteSectionOne(curRng As Range, grid As clsGrid)
     
     With curRng.Parent
-        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(grid.row_lastOncoreProcedurePlus1 - 1, curRng.Column)))
-        Call mdlFormulas.OverwriteFormulas(.Range(.Cells(grid.row_lastOncoreProcedurePlus1 + 1, curRng.Column), _
-                                            .Cells(grid.row_lastProcedurePlus1 - 1, curRng.Column)))
+        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(grid.row_lastOncoreProcedurePlus1 - 1, curRng.column)))
+        Call mdlFormulas.OverwriteFormulas(.Range(.Cells(grid.row_lastOncoreProcedurePlus1 + 1, curRng.column), _
+                                            .Cells(grid.row_lastProcedurePlus1 - 1, curRng.column)))
     End With
 
 End Sub
@@ -105,7 +116,7 @@ End Sub
 Private Sub OverwriteSectionThree(curRng As Range, grid As clsGrid)
     
     With curRng.Parent
-        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(curRng.Row, grid.column_lastVisitPlus1 - 1)))
+        Call mdlFormulas.OverwriteFormulas(.Range(curRng, .Cells(curRng.row, grid.column_lastVisitPlus1 - 1)))
     End With
 
 End Sub

@@ -1,4 +1,15 @@
 Attribute VB_Name = "mdlDependent"
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
+
 Option Explicit
 
 Sub MakeSheetDependent(wsDriver As Worksheet, wsDependent As Worksheet)
@@ -8,7 +19,7 @@ Sub MakeSheetDependent(wsDriver As Worksheet, wsDependent As Worksheet)
     Call AddLookupsSectionTwo(wsDriver, wsDependent)
     Call AddLookupsSectionThree(wsDriver, wsDependent)
     Call AddAuditFormula(wsDriver, wsDependent)
-
+        
 End Sub
 
 Sub AddArmName(ws As Worksheet, armName As String)
@@ -43,7 +54,7 @@ Sub UpdateArmNameDependentAndDriver(wsDependent As Worksheet, driverName As Stri
     With wsDependent.Cells(grid.row_armName, grid.column_onCoreProcedures)
         .Value = msg
         .Font.Bold = True
-        .WrapText = True
+        .WrapText = False   'OCTA requested not to wraptext
         ' Unbold everything from the character right after Chr(10) to the end
         .Characters(Start:=position + 1).Font.Bold = False
     End With
@@ -66,9 +77,9 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
     Dim defaultOutput_comments As String
     Dim defaultOutput_cptCode As String
     Dim defaultOutput_procedureId As String
-    Dim defaultOutput_piMins As String
-    Dim defaultOutput_crcMins As String
-    Dim defaultOutput_nurseMins As String
+    Dim defaultOutput_piMins As Variant
+    Dim defaultOutput_crcMins As Variant
+    Dim defaultOutput_nurseMins As Variant
     Dim defaultOutput_sponsorRate As String
     Dim defaultOutput_oncoreComments As String
 
@@ -83,7 +94,10 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
     Dim procedureNotFoundOutput_sponsorRate As String
     Dim procedureNotFoundOutput_oncoreComments As String
     
-    blankProcedureOutput_chargemasters = "'Budget Summary'!$E$12"
+    Dim grid As New clsGridBudgetSummary
+    grid.MapSheet wsDriver.Parent
+    
+    blankProcedureOutput_chargemasters = grid.rng_dropdown4.Address(external:=True)
     
     defaultOutput_chargemasters = Chr(34) & Chr(34)
     defaultOutput_sponsorProcedures = Chr(34) & Chr(34)
@@ -98,16 +112,16 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
 
     procedureNotFoundOutput_chargemasters = """*input 1 of 6*"""
     procedureNotFoundOutput_sponsorProcedures = """"""
-    procedureNotFoundOutput_comments = """***ATTENTION: procedure NOT found; either change the procedure name to match a procedure shown on the driver arm or" _
-                                    & " price this new procedure manually by setting all 6 input fields***"""
+    procedureNotFoundOutput_comments = Chr(34) & "***ATTENTION: procedure NOT found; either change the procedure name to match a procedure shown on the driver arm or" _
+                                    & " price this new procedure manually by setting all 6 input fields***" & Chr(34)
     procedureNotFoundOutput_cptCode = """*input 2 of 6*"""
     procedureNotFoundOutput_procedureId = """*input 3 of 6*"""
     procedureNotFoundOutput_piMins = """*input 4 of 6*"""
     procedureNotFoundOutput_crcMins = """*input 5 of 6*"""
     procedureNotFoundOutput_nurseMins = """*input 6 of 6*"""
     procedureNotFoundOutput_sponsorRate = """"""
-    procedureNotFoundOutput_oncoreComments = """***ATTENTION: CA procedure NOT found; make sure procedures in the Official Coverage Analysis" _
-                                    & " section on all arms match procedures listed on OnCore Calendar***"""
+    procedureNotFoundOutput_oncoreComments = Chr(34) & "***ATTENTION: CA procedure NOT found; make sure procedures in the Official Coverage Analysis" _
+                                    & " section on all arms match procedures listed on OnCore Calendar***" & Chr(34)
     
     With wsDependent
             
@@ -243,7 +257,7 @@ Private Sub AddLookupsSectionOne(wsDriver As Worksheet, wsDependent As Worksheet
                                         procedureNotFoundOutput_oncoreComments)
         
         'oncore comments must not be populated beyond dependentGrid.row_lastOncoreProcedure
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedurePlus1 - 1, curRng.Column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedurePlus1 - 1, curRng.column)))
         
     End With
 End Sub
@@ -251,9 +265,9 @@ End Sub
 Private Sub CopyPasteSectionOne(curRng As Range, dependentGrid As clsGrid)
     
     With curRng.Parent
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedurePlus1 - 1, curRng.Column)))
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(dependentGrid.row_lastOncoreProcedurePlus1 + 1, curRng.Column), _
-                                            .Cells(dependentGrid.row_lastProcedurePlus1 - 1, curRng.Column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastOncoreProcedurePlus1 - 1, curRng.column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(dependentGrid.row_lastOncoreProcedurePlus1 + 1, curRng.column), _
+                                            .Cells(dependentGrid.row_lastProcedurePlus1 - 1, curRng.column)))
     End With
 
 End Sub
@@ -290,8 +304,8 @@ Private Sub AddLookupsSectionTwo(wsDriver As Worksheet, wsDependent As Worksheet
                                         defaultOutput, _
                                         procedureNotFoundOutput)
                                         
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastAdminEffort, curRng.Column)))
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Cells(dependentGrid.row_sponsorTotals, curRng.Column))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastAdminEffort, curRng.column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Cells(dependentGrid.row_sponsorTotals, curRng.column))
 
         '2. add and copy/paste lookup logic - COMMENTS
         Set curRng = .Cells(dependentGrid.row_firstAdminEffort, dependentGrid.column_intrBdgtComments)
@@ -304,7 +318,7 @@ Private Sub AddLookupsSectionTwo(wsDriver As Worksheet, wsDependent As Worksheet
                                         defaultOutput, _
                                         procedureNotFoundOutput)
 
-        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastAdminEffort, curRng.Column)))
+        Call mdlFormulas.CopyPasteFormulas(curRng, .Range(curRng, .Cells(dependentGrid.row_lastAdminEffort, curRng.column)))
 
         '3. add and copy/paste lookup logic - SPONSOR RATE
         Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 1, dependentGrid.column_sponsorRate)
@@ -319,7 +333,7 @@ Private Sub AddLookupsSectionTwo(wsDriver As Worksheet, wsDependent As Worksheet
 
         Dim i As Integer
         For i = 1 To 8
-            Call mdlFormulas.CopyPasteFormulas(curRng, .Cells(curRng.Row + i * 2, curRng.Column))
+            Call mdlFormulas.CopyPasteFormulas(curRng, .Cells(curRng.row + i * 2, curRng.column))
         Next i
         
     End With
@@ -365,19 +379,19 @@ Private Sub AddLookupsSectionThree(wsDriver As Worksheet, wsDependent As Workshe
                         defaultOutput_hours, visitNotFoundOutput_hours, _
                         1)
         
-            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisitPlus1 - 1)))
+            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.row, dependentGrid.column_firstVisit), .Cells(curRng.row, dependentGrid.column_lastVisitPlus1 - 1)))
         
-            Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 1 + 2 * i, dependentGrid.column_firstVisit)
-
-            curRng.Formula2 = _
-                        mdlFormulas.BuildVisitAnchorFormula(wsDriver, _
-                        dependentGrid.row_oncoreVisits, dependentGrid.column_firstVisit, _
-                        driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisitPlus1, _
-                        driverGrid.row_firstAdminEffort + 1 + 2 * i, dependentGrid.row_firstAdminEffort + 1 + 2 * i, _
-                        defaultOutput_sponsorRate, visitNotFoundOutput_sponsorRate, _
-                        3)
-        
-            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.Row, dependentGrid.column_firstVisit), .Cells(curRng.Row, dependentGrid.column_lastVisitPlus1 - 1)))
+'            Set curRng = .Cells(dependentGrid.row_firstAdminEffort + 1 + 2 * i, dependentGrid.column_firstVisit)
+'
+'            curRng.Formula2 = _
+'                        mdlFormulas.BuildVisitAnchorFormula(wsDriver, _
+'                        dependentGrid.row_oncoreVisits, dependentGrid.column_firstVisit, _
+'                        driverGrid.row_oncoreVisits, driverGrid.column_firstVisit - 1, driverGrid.column_lastVisitPlus1, _
+'                        driverGrid.row_firstAdminEffort + 1 + 2 * i, dependentGrid.row_firstAdminEffort + 1 + 2 * i, _
+'                        defaultOutput_sponsorRate, visitNotFoundOutput_sponsorRate, _
+'                        3)
+'
+'            Call mdlFormulas.CopyPasteFormulas(curRng, .Range(.Cells(curRng.row, dependentGrid.column_firstVisit), .Cells(curRng.row, dependentGrid.column_lastVisitPlus1 - 1)))
 
         
         End With

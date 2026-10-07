@@ -7,6 +7,17 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
+
 Option Explicit
 
 Public ws As Worksheet
@@ -26,6 +37,8 @@ Public column_firstVisit As Integer
 Public column_lastVisitPlus1 As Integer
 Public column_horizontalTotals As Integer
 Public column_onCoreComments As Integer
+Public column_advancedButtons As Integer
+Public column_filterText As Integer
 
 Public row_armName As Integer
 Public row_oncoreSegments As Integer
@@ -46,6 +59,8 @@ Public row_beginEffortSubtotals As Integer
 Public row_endEffortSubtotals As Integer
 Public row_driver As Integer
 Public row_estimatedTotalCost As Integer
+Public row_scratchPadTop As Integer
+Public row_scratchPadBottomPlus1 As Integer
 
 ' PUBLIC METHOD: Sets up the worksheet and runs the lookup assignments
 Public Sub MapSheet(targetSheet As Worksheet)
@@ -67,6 +82,8 @@ Public Sub MapSheet(targetSheet As Worksheet)
     column_lastVisitPlus1 = FindColumn(ws, "Last Visit Plus1")                   'changed from "Last Visit" on 20Jul26
     column_horizontalTotals = FindColumn(ws, "Row Totals")
     column_onCoreComments = FindColumn(ws, "OnCore Comments")
+    column_advancedButtons = FindColumn(ws, "Advanced Buttons")
+    column_filterText = FindColumn(ws, "Filter Text")
     
     row_armName = FindRow(ws, "Arm Name")
     row_oncoreSegments = FindRow(ws, "OnCore Segments")
@@ -87,6 +104,8 @@ Public Sub MapSheet(targetSheet As Worksheet)
     row_endEffortSubtotals = FindRow(ws, "End Effort Subtotals")
     row_driver = FindRow(ws, "Driver")
     row_estimatedTotalCost = FindRow(ws, "Estimated Total Cost")
+    row_scratchPadTop = FindRow(ws, "Scratch Pad Top")
+    row_scratchPadBottomPlus1 = FindRow(ws, "Scratch Pad Bottom Plus1")
     
 End Sub
 
@@ -98,11 +117,23 @@ Public Sub MapSheetForAutoComment(targetSheet As Worksheet)
     column_sponsorRate = FindColumn(ws, "Sponsor Rate")
     column_budgetRate = FindColumn(ws, "Budget Rate")
     column_chargemaster = FindColumn(ws, "Chargemaster")
+    column_cptCode = FindColumn(ws, "CPT Code")
     
     row_firstProcedure = FindRow(ws, "First Procedure")
     row_lastProcedurePlus1 = FindRow(ws, "Last Procedure Plus1")
     
     row_firstAdminEffort = FindRow(ws, "First Admin Effort")
+    
+End Sub
+
+' PUBLIC METHOD: finds limited columns and rows for autocomment functionality
+Public Sub MapSheetForCheck(targetSheet As Worksheet)
+    
+    Set ws = targetSheet
+    
+    column_onCoreProcedures = FindColumn(ws, "OnCore Procedures")
+    row_checkCell = FindRow(ws, "Check")
+    row_firstTotalEffort = FindRow(ws, "First Total Effort")
     
 End Sub
 

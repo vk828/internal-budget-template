@@ -7,6 +7,17 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
+
 Option Explicit
 
 Public ws As Worksheet
@@ -18,6 +29,8 @@ Public row_firstShade As Integer
 Public row_lastShade As Integer
 Public row_firstRed As Integer
 Public row_lastRed As Integer
+Public row_billableHours As Integer
+
 ' PUBLIC METHOD: Sets up the worksheet and runs the lookup assignments
 Public Sub MapSheet(targetSheet As Worksheet)
     
@@ -30,6 +43,7 @@ Public Sub MapSheet(targetSheet As Worksheet)
     row_lastShade = FindRow(ws, "End Shade")
     row_firstRed = FindRow(ws, "Start Red Font")
     row_lastRed = FindRow(ws, "End Red Font")
+    row_billableHours = FindRow(ws, "Billable Hours")
     
 End Sub
 

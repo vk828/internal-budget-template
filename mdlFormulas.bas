@@ -1,6 +1,16 @@
 Attribute VB_Name = "mdlFormulas"
-Option Explicit
+' ========================================================================
+' Copyright (c) 2026 The Regents of the University of California.
+' All rights reserved.
+'
+' Developed by the Office of Clinical Trial Activation (OCTA)
+' University of California, San Francisco.
+'
+' For permissions or inquiries, please contact the UCSF Office of
+' Technology Management or OCTA administration.
+' ========================================================================
 
+Option Explicit
 
 'this function builds a hlookup_string
 Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
@@ -10,12 +20,12 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
                                         ByVal defaultOutput As String, ByVal visitNotFoundOutput As String, _
                                         formulaType As Integer)
 'type 1
-'=IF(OR(Q$9="", SUM(Arm_EMZ!$P$104:$BS$104)=0),
-'    0,
-'    IF(ISNA(MATCH(Q$9,Arm_EMZ!$P$9:$BS$9,0)),
-'        "visit NOT found; input manually",
-'        INDEX(Arm_EMZ!$P$104:$BS$104, MATCH(Q$9,Arm_EMZ!$P$9:$BS$9,0))
-'    )
+'=IF(OR(Q$9 = "", SUM(Arm_EMZ!$P$104:$BS$104) = 0),
+'  0,
+'  IFNA(
+'    INDEX(Arm_EMZ!$P$104:$BS$104, MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0)),
+'    "visit NOT found; input manually"
+'  )
 ')
 
 'type 2
@@ -29,14 +39,11 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
 
 'type 3
 '=IF(OR(Q$9 = "", SUM(Arm_EMZ!$P$105:$BS$105) = 0),
-'    0,
-'    IF(ISNA(MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0)),
-'        IFERROR($P105 * Q104, "set hours above"),
-'        IF(Q104 <> INDEX(Arm_EMZ!$P$104:$BS$104, MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0)),
-'          $P105 * Q104,
-'          INDEX(Arm_EMZ!$P$105:$BS$105, MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0))
-'        )
-'    )
+'  0,
+'  IFNA(
+'    INDEX(Arm_EMZ!$P$105:$BS$105, MATCH(Q$9, Arm_EMZ!$P$9:$BS$9, 0)),
+'    IFERROR($P105 * Q104, "set hours above")
+'  )
 ')
 
     Dim currVisit As String
@@ -58,14 +65,15 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
             With wsDriver
                 driverValuesRng = .Range(.Cells(driverValuesRow, driverFirstColumn), .Cells(driverValuesRow, driverLastColumn)).Address(external:=True)
             End With
-            
-            formulaString = "=IF(OR(" & currVisit & " = """", " & "SUM(" & driverValuesRng & ") = 0)," & Chr(10) _
-                                    & String(4, Chr(32)) & defaultOutput & "," & Chr(10) _
-                                    & String(4, Chr(32)) & "IF(ISNA(MATCH(" & currVisit & ", " & driverVisitsRng & " , 0))," & Chr(10) _
-                                        & String(8, Chr(32)) & visitNotFoundOutput & "," & Chr(10) _
-                                        & String(8, Chr(32)) & "INDEX(" & driverValuesRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & ", 0))" & Chr(10) _
-                                    & String(4, Chr(32)) & ")" & Chr(10) _
-                                & ")"
+ 
+            formulaString = "=IF(OR(" & currVisit & " = """", SUM(" & driverValuesRng & ") = 0)," & Chr(10) _
+                                & String(2, Chr(32)) & defaultOutput & "," & Chr(10) _
+                                & String(2, Chr(32)) & "IFNA(" & Chr(10) _
+                                    & String(4, Chr(32)) & "INDEX(" & driverValuesRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & ", 0))," & Chr(10) _
+                                    & String(4, Chr(32)) & visitNotFoundOutput & Chr(10) _
+                                & String(2, Chr(32)) & ")" & Chr(10) _
+                            & ")"
+
         
         Case 2
             
@@ -94,17 +102,15 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
             
             budgetRateRng = Cells(dependentValuesRow, dependentCurrVisitColumn - 1).Address(RowAbsolute:=False)
             hoursRng = Cells(dependentValuesRow - 1, dependentCurrVisitColumn).Address(RowAbsolute:=False, ColumnAbsolute:=False)
-            
+                                            
             formulaString = "=IF(OR(" & currVisit & " = """", " & "SUM(" & driverValuesRng & ") = 0)," & Chr(10) _
-                                    & String(4, Chr(32)) & defaultOutput & "," & Chr(10) _
-                                    & String(4, Chr(32)) & "IF(ISNA(MATCH(" & currVisit & ", " & driverVisitsRng & " , 0))," & Chr(10) _
-                                        & String(8, Chr(32)) & "IFERROR(" & budgetRateRng & " * " & hoursRng & ", " & visitNotFoundOutput & ")," & Chr(10) _
-                                        & String(8, Chr(32)) & "IF(" & hoursRng & " <> INDEX(" & driverHoursRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & " , 0))," & Chr(10) _
-                                            & String(12, Chr(32)) & budgetRateRng & " * " & hoursRng & "," & Chr(10) _
-                                            & String(12, Chr(32)) & "INDEX(" & driverValuesRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & ", 0))" & Chr(10) _
-                                        & String(8, Chr(32)) & ")" & Chr(10) _
-                                    & String(4, Chr(32)) & ")" & Chr(10) _
+                                    & String(2, Chr(32)) & defaultOutput & "," & Chr(10) _
+                                    & String(2, Chr(32)) & "IFNA(" & Chr(10) _
+                                        & String(4, Chr(32)) & "INDEX(" & driverValuesRng & ", MATCH(" & currVisit & ", " & driverVisitsRng & ", 0))," & Chr(10) _
+                                        & String(4, Chr(32)) & "IFERROR(" & budgetRateRng & " * " & hoursRng & ", " & visitNotFoundOutput & ")" & Chr(10) _
+                                    & String(2, Chr(32)) & ")" & Chr(10) _
                                 & ")"
+
     End Select
                             
     BuildVisitAnchorFormula = formulaString
@@ -114,7 +120,7 @@ End Function
 'generates a lookup formula using a procedure column as the structural anchor
 Function BuildProcedureAnchorFormula(driverSheetName As String, dependentCurrProcedureRow As Integer, dependentCurrProcedureColumn As Integer, _
                             driverProceduresStartRow As Integer, driverProceduresColumn As Integer, driverProceduresEndRow As Integer, _
-                            driverValuesColumn As Integer, blankProcedureOutput As String, defaultOutput As String, notFoundOutput As String)
+                            driverValuesColumn As Integer, blankProcedureOutput As Variant, defaultOutput As Variant, notFoundOutput As String)
                             
     'space - Chr (32)
     'double quotes - Chr(34)
@@ -124,10 +130,7 @@ Function BuildProcedureAnchorFormula(driverSheetName As String, dependentCurrPro
     Dim driverProceduresRange As String
     Dim driverValuesRange As String
         
-    Dim formulaPart1 As String
-    Dim formulaPart2 As String
-    Dim formulaPart3 As String
-    Dim formulaTail As String
+    Dim formula As String
     
     dependentCurrProcedureCell = Cells(dependentCurrProcedureRow, dependentCurrProcedureColumn).Address(RowAbsolute:=False)
     driverProceduresRange = "'" & driverSheetName & "'!" _
@@ -138,59 +141,62 @@ Function BuildProcedureAnchorFormula(driverSheetName As String, dependentCurrPro
                                     & Cells(driverProceduresStartRow, driverValuesColumn).Address & ":" _
                                     & Cells(driverProceduresEndRow, driverValuesColumn).Address
         
-    
-    formulaTail = Chr(10) & String(4, Chr(32)) & ")" _
-                 & Chr(10) & ")"
-                                                    
+                                                        
     'the following are vlookup_string(s) that this formula has to build
     
     'case 0
-    '=IF(ISBLANK($F11),
-    '    0,
-    '    IF(ISNA(MATCH(LEFT($F11,255),LEFT(Arm_EMZ!$F$10:$F$97,255),0)),
-    '        "*input 6 of 6*",
-    '        INDEX(Arm_EMZ!$M$10:$M$97, MATCH(LEFT($F11,255), LEFT(Arm_EMZ!$F$10:$F$97,255), 0))
-    '    )
+    
+    '=IF($F11 = "",
+    '  0,
+    '  IFNA(
+    '      INDEX(Arm_EMZ!$K$10:$K$97, XMATCH($F11, Arm_EMZ!$F$10:$F$97)),
+    '      "*input 4 of 6*"
+    '  )
     ')
 
     'case ""
-    '=IF(ISBLANK($F11),
-    '    'wbk - backend inputs & calcs'!$B$9,
-    '    IF(ISNA(MATCH(LEFT($F11,255),LEFT(Arm_EMZ!$F$10:$F$97,255),0)),
-    '        "*input 1 of 6*",
-    '        IF(INDEX(Arm_EMZ!$C$10:$C$97, MATCH(LEFT($F11,255), LEFT( Arm_EMZ!$F$10:$F$97,255), 0))=0,
-    '            "",
-    '            INDEX(Arm_EMZ!$C$10:$C$97, MATCH(LEFT($F11,255), LEFT(Arm_EMZ!$F$10:$F$97,255), 0))
-    '        )
-    '    )
+    
+    '=IF($F11 = "",
+    '  'Budget Summary'!$F$13,
+    '  IFNA(
+    '    LET(
+    '      result, INDEX(Arm_EMZ!$C$10:$C$97, XMATCH($F11, Arm_EMZ!$F$10:$F$97)),
+    '      IF(result = "", "", result)
+    '    ),
+    '    "*input 1 of 6*"
+    '  )
     ')
     
-    formulaPart1 = "=IF(ISBLANK(" & dependentCurrProcedureCell & ")," _
-                                & Chr(10) & String(4, Chr(32)) & blankProcedureOutput & "," _
-                                & Chr(10) & String(4, Chr(32)) & "IF(ISNA(MATCH(LEFT(" & dependentCurrProcedureCell & ",255),LEFT(" & driverProceduresRange & ",255),0))," _
-                                    & Chr(10) & String(8, Chr(32)) & notFoundOutput & "," _
-                                    & Chr(10) & String(8, Chr(32))
-
     Select Case defaultOutput
-    Case 0
-        
-        formulaPart2 = ""
-    
-    Case Chr(34) & Chr(34)
-        
-        formulaPart2 = "IF(INDEX(" & driverValuesRange & ", MATCH(LEFT(" & dependentCurrProcedureCell & ",255), LEFT( " & driverProceduresRange & ",255), 0))=0," _
-                            & Chr(10) & String(12, Chr(32)) & defaultOutput & "," _
-                            & Chr(10) & String(12, Chr(32))
-        formulaTail = Chr(10) & String(8, Chr(32)) & ")" _
-                        & formulaTail
-    
-    Case Else
+        Case 0, "0"
+
+            formula = "=IF(" & dependentCurrProcedureCell & " = """"," _
+                        & Chr(10) & String(2, Chr(32)) & blankProcedureOutput & "," _
+                        & Chr(10) & String(2, Chr(32)) & "IFNA(" _
+                            & Chr(10) & String(6, Chr(32)) & "INDEX(" & driverValuesRange & ", XMATCH(" & dependentCurrProcedureCell & ", " & driverProceduresRange & "))," _
+                            & Chr(10) & String(6, Chr(32)) & notFoundOutput _
+                        & Chr(10) & String(2, Chr(32)) & ")" _
+                    & Chr(10) & ")"
+
+        Case Chr(34) & Chr(34)
+            
+            formula = "=IF(" & dependentCurrProcedureCell & " = """"," _
+                        & Chr(10) & String(2, Chr(32)) & blankProcedureOutput & "," _
+                        & Chr(10) & String(2, Chr(32)) & "IFNA(" _
+                            & Chr(10) & String(4, Chr(32)) & "LET(" _
+                                & Chr(10) & String(6, Chr(32)) & "result, INDEX(" & driverValuesRange & ", XMATCH(" & dependentCurrProcedureCell & ", " & driverProceduresRange & "))," _
+                                & Chr(10) & String(6, Chr(32)) & "IF(result = " & defaultOutput & ", " & defaultOutput & ", result)" _
+                            & Chr(10) & String(4, Chr(32)) & ")," _
+                            & Chr(10) & String(4, Chr(32)) & notFoundOutput _
+                        & Chr(10) & String(2, Chr(32)) & ")" _
+                    & Chr(10) & ")"
+
+
+        Case Else
         
     End Select
     
-    formulaPart3 = "INDEX(" & driverValuesRange & ", MATCH(LEFT(" & dependentCurrProcedureCell & ",255), LEFT(" & driverProceduresRange & ",255), 0))"
-
-    BuildProcedureAnchorFormula = formulaPart1 & formulaPart2 & formulaPart3 + formulaTail
+    BuildProcedureAnchorFormula = formula
     
 End Function
 

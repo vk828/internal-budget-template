@@ -1,9 +1,131 @@
 ﻿Option Explicit
 
+Public deactivatedSheet As Sheets
+
 Private Sub Workbook_Open()
+    
+    AutoSaveOff
+    GridlinesOff
+    UpdateEventsButton  'events are enabled every time excel opens
+    InitializeConstants
+    
+End Sub
+
+Private Sub UpdateEventsButton()
+    Application.DisplayAlerts = False
+    
+    If Application.EnableEvents = True Then
+        UpdateShapeText ActiveWorkbook.Sheets(backendName), btnName_btnEvents, btnOffMsg_btnEvents
+    Else
+        UpdateShapeText ActiveWorkbook.Sheets(backendName), btnName_btnEvents, btnOnMsg_btnEvents
+    End If
+    
+    Application.DisplayAlerts = True
+
+End Sub
+
+Private Sub AutoSaveOff()
 'this subroutine will turn off AutoSave automatically each time the workbook is opened.
     On Error Resume Next
     If Val(Application.Version) > 15 Then
         If ActiveWorkbook.AutoSaveOn Then ActiveWorkbook.AutoSaveOn = False
+    End If
+End Sub
+
+Private Sub GridlinesOff()
+    Dim ws As Worksheet
+    
+    ' Turn off screen flickering while fixing the sheets
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    
+    ' Loop through every sheet in the file and force gridlines off
+    For Each ws In ThisWorkbook.Worksheets
+        If (ws.Visible = xlSheetVisible) Then
+            ws.Activate
+            ActiveWindow.DisplayGridlines = False
+        End If
+    Next ws
+    
+    ' Return to the very first sheet cleanly
+    ThisWorkbook.Worksheets(1).Activate
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+End Sub
+
+''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
+' Two subs below are related to calc modes
+''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
+' 1. THE CHANGE LISTENER: Keeps the active sheet calculating on every edit
+Private Sub Workbook_SheetChange(ByVal Sh As Object, ByVal target As Range)
+
+    ' Only run this if the workbook is currently frozen in manual mode
+    If Application.Calculation = xlCalculationManual Then
+        Application.EnableEvents = False
+        On Error GoTo CleanExit
+        
+        ' Force ONLY this sheet to update its formulas right now
+        Sh.Calculate
+        
+CleanExit:
+        Application.EnableEvents = True
+    End If
+End Sub
+
+' 2. THE EXIT LISTENER: The exact moment you click away from Arm_* restore calcs
+Private Sub Workbook_SheetDeactivate(ByVal Sh As Object)
+    
+'    ' do nothing if switching away from any sheet but "Arm_*"
+'    If Not Sh.Name Like "Arm_*" Then Exit Sub
+    
+'    ' if switching to another Arm_ keep calculation state as is
+'    If ActiveSheet.Name Like "Arm_*" Then
+'        UpdateShapeText Sh, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
+        
+    ' If switching away from Arms and the workbook was in manual mode, restore it to automatic for the workbook
+    If Application.Calculation = xlCalculationManual Then
+        Application.Calculation = xlCalculationAutomatic
+
+        UpdateShapeText Sh, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
+        MsgBox "Calculation mode restored. All worksheets updating in real time.", vbInformation, "Excel Speed Boost - OFF"
+    End If
+        
+End Sub
+
+Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+    Dim userFileName As Variant
+    
+    If SaveAsUI = True Then
+        ' 1. Instantly halt Excel's standard Save As window
+        Cancel = True
+        
+        #If Mac Then
+            ' --- MAC FORMAT ENFORCEMENT ---
+            ' Mac cannot use the standard text FileFilter string safely.
+            ' Instead, we pass the raw file filter type definition directly.
+            userFileName = Application.GetSaveAsFilename(InitialFileName:=ThisWorkbook.Name, _
+                           FileFilter:="xlsm")
+                           
+            If userFileName = "False" Then Exit Sub
+            
+            ' Strip trailing periods if Mac appends an explicit extension duplicate
+            If Right(userFileName, 1) = "." Then userFileName = Left(userFileName, Len(userFileName) - 1)
+            If LCase(Right(userFileName, 5)) <> ".xlsm" Then userFileName = userFileName & ".xlsm"
+        #Else
+            ' --- WINDOWS FORMAT ENFORCEMENT ---
+            userFileName = Application.GetSaveAsFilename(InitialFileName:=ThisWorkbook.Name, _
+                           FileFilter:="Excel Macro-Enabled Workbook (*.xlsm), *.xlsm", _
+                           Title:="Strict Save System - Only .xlsm Allowed")
+                           
+            If userFileName = "False" Then Exit Sub
+        #End If
+        
+        ' 2. Programmatically save the file safely strictly as Type 52 (.xlsm)
+        Application.EnableEvents = False
+        On Error Resume Next
+        ThisWorkbook.SaveAs fileName:=userFileName, FileFormat:=52 ' 52 = xlOpenXMLWorkbookMacroEnabled
+        On Error GoTo 0
+        Application.EnableEvents = True
+        
     End If
 End Sub
