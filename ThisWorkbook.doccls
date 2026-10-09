@@ -57,7 +57,7 @@ End Sub
 ' Two subs below are related to calc modes
 ''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
 ' 1. THE CHANGE LISTENER: Keeps the active sheet calculating on every edit
-Private Sub Workbook_SheetChange(ByVal Sh As Object, ByVal target As Range)
+Private Sub Workbook_SheetChange(ByVal sh As Object, ByVal target As Range)
 
     ' Only run this if the workbook is currently frozen in manual mode
     If Application.Calculation = xlCalculationManual Then
@@ -65,7 +65,7 @@ Private Sub Workbook_SheetChange(ByVal Sh As Object, ByVal target As Range)
         On Error GoTo CleanExit
         
         ' Force ONLY this sheet to update its formulas right now
-        Sh.Calculate
+        sh.Calculate
         
 CleanExit:
         Application.EnableEvents = True
@@ -73,7 +73,7 @@ CleanExit:
 End Sub
 
 ' 2. THE EXIT LISTENER: The exact moment you click away from Arm_* restore calcs
-Private Sub Workbook_SheetDeactivate(ByVal Sh As Object)
+Private Sub Workbook_SheetDeactivate(ByVal sh As Object)
     
 '    ' do nothing if switching away from any sheet but "Arm_*"
 '    If Not Sh.Name Like "Arm_*" Then Exit Sub
@@ -86,7 +86,7 @@ Private Sub Workbook_SheetDeactivate(ByVal Sh As Object)
     If Application.Calculation = xlCalculationManual Then
         Application.Calculation = xlCalculationAutomatic
 
-        UpdateShapeText Sh, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
+        UpdateShapeText sh, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
         MsgBox "Calculation mode restored. All worksheets updating in real time.", vbInformation, "Excel Speed Boost - OFF"
     End If
         

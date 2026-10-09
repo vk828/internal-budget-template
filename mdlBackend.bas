@@ -293,7 +293,82 @@ Public Sub DisableEvents()
         End If
     End With
 
-
 End Sub
 
+Sub SetDefaultWorkbookButtonStates()
 
+    Dim sh As Worksheet
+    Set sh = ActiveSheet
+    
+    ' Turn off screen updating to prevent flickering
+    Application.ScreenUpdating = False
+    
+    ' --- INV_Admin BUTTONS ---
+    ThisWorkbook.Worksheets(invAdminName).Activate
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_btnNAFees, False, btnShowMsg_btnNAFees, btnHideMsg_btnNAFees)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_btnIntrBdgtFee, False, btnShowMsg_btnIntrBdgtFee, btnHideMsg_btnIntrBdgtFee)
+    
+    ' --- INV_Procedures BUTTONS ---
+    ThisWorkbook.Worksheets(invProceduresName).Activate
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    
+    ' --- Arm_Template BUTTONS ---
+    ThisWorkbook.Worksheets(armTemplateName).Activate
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_sponsorLabels, False, btnShowMsg_sponsorLabels, btnHideMsg_sponsorLabels)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_bdgtAnalysisRec, False, btnShowMsg_bdgtAnalysisRec, btnHideMsg_bdgtAnalysisRec)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_totalEffort, True, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_scratchPad, True, btnShowMsg_scratchPad, btnHideMsg_scratchPad)
+    
+    ' --- Bundled Rates BUTTONS ---
+    ThisWorkbook.Worksheets(bundledRatesName).Activate
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(bundledRatesName), btnName_btnNARows, False, btnShowMsg_btnNARows, btnHideMsg_btnNARows)
+    Call CheckAndRunButton(ThisWorkbook.Worksheets(bundledRatesName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    
+    sh.Activate
+    
+    Application.ScreenUpdating = True
+End Sub
+
+' Helper routine that processes the button based entirely on your variables
+Sub CheckAndRunButton(ws As Worksheet, shName As String, targetIsOn As Boolean, onCap As String, offCap As String)
+    Dim shp As Shape
+    Dim currentCaption As String
+    Dim expectedCaption As String
+    Dim macroName As String
+    
+    ' Safely find the shape using your name variable
+    On Error Resume Next
+    Set shp = ws.Shapes(shName)
+    On Error GoTo 0
+    
+    ' If the button name variable doesn't match a shape on the sheet, exit safely
+    If shp Is Nothing Then Exit Sub
+    
+    ' 1. Determine what the caption SHOULD be based on your boolean state variable
+    If targetIsOn Then
+        expectedCaption = onCap
+    Else
+        expectedCaption = offCap
+    End If
+    
+    ' 2. Read the actual current text on the button shape
+    currentCaption = Trim(shp.TextFrame.Characters.Text)
+    
+    ' 3. If the button text does not match the expected state variable, run its macro
+    If currentCaption <> expectedCaption Then
+        macroName = shp.OnAction
+        
+        If macroName <> "" Then
+            On Error Resume Next
+            Application.Run macroName
+            On Error GoTo 0
+        End If
+    End If
+End Sub
