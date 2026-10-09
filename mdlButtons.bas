@@ -15,21 +15,23 @@ Public Const btnName_studyTeamView As String = "btnStudyTeamView"
 Public Const btnName_sponsorLabels As String = "btnSponsorLabels"
 Public Const btnName_procedureBasedEffort As String = "btnProcedureBasedEffort"
 Public Const btnName_cptCodeCheck As String = "btnCptCodeCheck"
-Public Const btnName_check As String = "btnCheck"
+Public Const btnName_bdgtAnalysisRec As String = "btnBdgtAnalysisRec"
+'Public Const btnName_check As String = "btnCheck"
 Public Const btnName_scratchPad As String = "btnScratchPad"
 Public Const btnName_totalEffort As String = "btnTotalEffort"
 Public Const btnName_btnNAFees As String = "btnNAFees"
 Public Const btnName_btnIntrBdgtFee As String = "btnIntrBdgtFee"
 Public Const btnName_btnNARows As String = "btnNARows"
 Public Const btnName_btnRevCodeTable As String = "btnRevCodeTable"
-Public Const btnName_btnCurrSheetCalcsOnly = "btnCurrSheetCalcsOnly"
-Public Const btnName_btnEvents = "btnEvents"
+Public Const btnName_btnCurrSheetCalcsOnly  As String = "btnCurrSheetCalcsOnly"
+Public Const btnName_btnEvents  As String = "btnEvents"
 
 Public Const btnShowMsg_studyTeamView As String = "Show Study Team View"
 Public Const btnShowMsg_sponsorLabels As String = "Show Sponsor Labels"
 Public Const btnShowMsg_procedureBasedEffort As String = "Show Effort Based Costs"
 Public Const btnShowMsg_cptCodeCheck As String = "Show CPT Code Check"
-Public Const btnShowMsg_check As String = "Show Visit Reconciliation Tool"
+Public Const btnShowMsg_bdgtAnalysisRec As String = "Show Budget Analysis and Recon"
+'Public Const btnShowMsg_check As String = "Show Visit Reconciliation Tool"
 Public Const btnShowMsg_scratchPad As String = "Show Scratch Pad"
 Public Const btnShowMsg_totalEffort As String = "Show Total Effort"
 Public Const btnShowMsg_btnNAFees As String = "Show All Fees"
@@ -43,7 +45,8 @@ Public btnHideMsg_studyTeamView As String
 Public Const btnHideMsg_sponsorLabels As String = "Hide Sponsor Labels"
 Public Const btnHideMsg_procedureBasedEffort As String = "Hide Effort Based Costs"
 Public Const btnHideMsg_cptCodeCheck As String = "Hide CPT Code Check"
-Public Const btnHideMsg_check As String = "Hide Visit Reconciliation Tool"
+Public Const btnHideMsg_bdgtAnalysisRec As String = "Reset/Hide Budget Analysis and Recon"
+'Public Const btnHideMsg_check As String = "Reset/Hide Visit Reconciliation Tool"
 Public Const btnHideMsg_scratchPad As String = "Hide Scratch Pad"
 Public Const btnHideMsg_totalEffort As String = "Hide Total Effort"
 Public Const btnHideMsg_btnNAFees As String = "Hide N/A Fees"
@@ -133,10 +136,10 @@ Public Sub ShowCPTCodeCheck()
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -151,7 +154,7 @@ Public Sub ShowCPTCodeCheck()
     If grid.column_chargemaster = 0 Then Exit Sub
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_cptCodeCheck)
 
     With ActiveSheet
         If btn.TextFrame2.TextRange.Text = btnHideMsg_cptCodeCheck Then
@@ -169,10 +172,10 @@ Public Sub ShowProcedureEffort()
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -189,7 +192,7 @@ Public Sub ShowProcedureEffort()
         grid.row_endEffortSubtotals = 0) Then Exit Sub
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_procedureBasedEffort)
     
     With ActiveSheet
         If btn.TextFrame2.TextRange.Text = btnHideMsg_procedureBasedEffort Then
@@ -239,10 +242,10 @@ Public Sub ShowFeeEffort()
 'INV_Admin button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -257,7 +260,7 @@ Public Sub ShowFeeEffort()
     If (grid.column_firstEffort = 0) Then Exit Sub
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_procedureBasedEffort)
     
     Dim i As Integer
     
@@ -284,11 +287,13 @@ End Sub
 
 Public Sub ShowStudyTeamView()
 
-    ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    ' Safeguard Application.Caller against being run from F5 or Alt+F8
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
+    
+    InitializeConstants
 
     If ActiveSheet.Name = invAdminName Then
         ShowStudyTeamView_InvAdim
@@ -302,10 +307,10 @@ Private Sub ShowStudyTeamView_InvAdim()
 'INV_Admin button
     
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
     
     ' Hide Label column and row
     With ActiveSheet
@@ -326,7 +331,7 @@ Private Sub ShowStudyTeamView_InvAdim()
         grid.column_sponsorFee = 0) Then Exit Sub
 
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_studyTeamView)
     
     Dim i As Integer
     Dim currRow As Integer
@@ -456,7 +461,7 @@ Private Sub ShowStudyTeamView_ArmsAndInvProcedures()
     End If
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_studyTeamView)
     
     With ActiveSheet
         If btn.TextFrame2.TextRange.Text = btnShowMsg_studyTeamView Then
@@ -469,7 +474,8 @@ Private Sub ShowStudyTeamView_ArmsAndInvProcedures()
                 UpdateShapeText ActiveSheet, btnName_sponsorLabels, btnShowMsg_sponsorLabels
                 UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnShowMsg_procedureBasedEffort
                 UpdateShapeText ActiveSheet, btnName_cptCodeCheck, btnShowMsg_cptCodeCheck
-                UpdateShapeText ActiveSheet, btnName_check, btnShowMsg_check
+                UpdateShapeText ActiveSheet, btnName_bdgtAnalysisRec, btnShowMsg_bdgtAnalysisRec
+                'UpdateShapeText ActiveSheet, btnName_check, btnShowMsg_check
                 UpdateShapeText ActiveSheet, btnName_scratchPad, btnShowMsg_scratchPad
                 UpdateShapeText ActiveSheet, btnName_totalEffort, btnShowMsg_totalEffort
             Else
@@ -514,7 +520,8 @@ Private Sub ShowStudyTeamView_ArmsAndInvProcedures()
                 UpdateShapeText ActiveSheet, btnName_sponsorLabels, btnHideMsg_sponsorLabels
                 UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnHideMsg_procedureBasedEffort
                 UpdateShapeText ActiveSheet, btnName_cptCodeCheck, btnHideMsg_cptCodeCheck
-                UpdateShapeText ActiveSheet, btnName_check, btnHideMsg_check
+                UpdateShapeText ActiveSheet, btnName_bdgtAnalysisRec, btnHideMsg_bdgtAnalysisRec
+                'UpdateShapeText ActiveSheet, btnName_check, btnHideMsg_check
             Else
                 UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnHideMsg_procedureBasedEffort
                 UpdateShapeText ActiveSheet, btnName_cptCodeCheck, btnHideMsg_cptCodeCheck
@@ -556,11 +563,11 @@ End Sub
 Public Sub ShowSponsorLabels()
 'arm_template button
 
-    ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    ' Safeguard Application.Caller against being run from F5 or Alt+F8
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -575,7 +582,7 @@ Public Sub ShowSponsorLabels()
     If (grid.column_sponsorProcedures = 0 Or grid.row_sponsorVisits = 0) Then Exit Sub
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_sponsorLabels)
     
     With ActiveSheet
        If btn.TextFrame2.TextRange.Text = btnHideMsg_sponsorLabels Then
@@ -594,10 +601,10 @@ Public Sub ShowIntrBdgtFees()
 'INV_Admin button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -612,7 +619,7 @@ Public Sub ShowIntrBdgtFees()
     If (grid.column_intrBdgtFee = 0) Then Exit Sub
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_btnIntrBdgtFee)
     
     With ActiveSheet
        If btn.TextFrame2.TextRange.Text = btnHideMsg_btnIntrBdgtFee Then
@@ -629,10 +636,10 @@ Public Sub HideNAFees()
 'INV_Admin button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -658,7 +665,7 @@ Public Sub HideNAFees()
     Application.Calculation = xlManual
             
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_btnNAFees)
     
     With ActiveSheet
        If btn.TextFrame2.TextRange.Text = btnHideMsg_btnNAFees Then
@@ -699,10 +706,10 @@ Public Sub HideNARows()
 'Bundled_Rates button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -732,7 +739,7 @@ Public Sub HideNARows()
     Application.Calculation = xlManual
             
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_btnNARows)
     Dim i As Integer
     
     With ActiveSheet
@@ -1029,14 +1036,14 @@ Public Sub MakeArmDependent()
     
 End Sub
 
-Sub ShowPotentialIssues()
+Sub ShowBudgetAnalysisRecon()
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -1049,33 +1056,37 @@ Sub ShowPotentialIssues()
     Dim isSpillError As Boolean
     
     Set ws = ActiveSheet
-    grid.MapSheetForCheck ws
+    grid.MapSheet ws
 
     ' abandon the sub if the label(s) it requires are missing
     If (grid.row_checkCell = 0 Or _
         grid.row_firstTotalEffort = 0 Or _
-        grid.column_onCoreProcedures = 0) Then Exit Sub
+        grid.column_onCoreProcedures = 0 Or _
+        grid.row_sponsorTotals = 0 Or _
+        grid.row_estimatedTotalCost = 0) Then Exit Sub
     
     isSpillError = mdlCheck.CheckForSpillError(ws.Cells(grid.row_checkCell, grid.column_onCoreProcedures))
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_bdgtAnalysisRec)
     
     mdlCheck.InsertRowsForCheckCell
-    grid.MapSheetForCheck ws
+    grid.MapSheet ws
     
     With ws
-        If btn.TextFrame2.TextRange.Text = btnShowMsg_check Then
-            btn.TextFrame2.TextRange.Text = btnHideMsg_check
+        If btn.TextFrame2.TextRange.Text = btnShowMsg_bdgtAnalysisRec Then
+            btn.TextFrame2.TextRange.Text = btnHideMsg_bdgtAnalysisRec
             'unhide rows
             .Rows(grid.row_checkCell & ":" & grid.row_firstTotalEffort - 2).Hidden = False
+            .Rows(grid.row_sponsorTotals - 2 & ":" & grid.row_estimatedTotalCost + 1).Hidden = False
         ElseIf isSpillError Then
             'unhide rows
             .Rows(grid.row_checkCell & ":" & grid.row_firstTotalEffort - 2).Hidden = False
         Else
-            btn.TextFrame2.TextRange.Text = btnShowMsg_check
+            btn.TextFrame2.TextRange.Text = btnShowMsg_bdgtAnalysisRec
             'hide rows
             .Rows(grid.row_checkCell & ":" & grid.row_firstTotalEffort - 3).Hidden = True
+            .Rows(grid.row_sponsorTotals - 2 & ":" & grid.row_estimatedTotalCost + 1).Hidden = True
         End If
     End With
     
@@ -1085,10 +1096,10 @@ Sub ShowTotalEffort()
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -1101,7 +1112,7 @@ Sub ShowTotalEffort()
     Dim i As Integer
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_totalEffort)
     
     Set ws = ActiveSheet
     grid.MapSheet ws
@@ -1134,10 +1145,10 @@ Sub ShowScratchPad()
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
+'    If TypeName(Application.Caller) <> "String" Then
+'        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+'        Exit Sub
+'    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -1149,7 +1160,7 @@ Sub ShowScratchPad()
     Dim ws As Worksheet
     
     Dim btn As Shape
-    Set btn = ActiveSheet.Shapes(Application.Caller)
+    Set btn = ActiveSheet.Shapes(btnName_scratchPad)
     
     Set ws = ActiveSheet
     grid.MapSheet ws

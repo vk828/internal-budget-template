@@ -126,17 +126,6 @@ Public Sub MapSheetForAutoComment(targetSheet As Worksheet)
     
 End Sub
 
-' PUBLIC METHOD: finds limited columns and rows for autocomment functionality
-Public Sub MapSheetForCheck(targetSheet As Worksheet)
-    
-    Set ws = targetSheet
-    
-    column_onCoreProcedures = FindColumn(ws, "OnCore Procedures")
-    row_checkCell = FindRow(ws, "Check")
-    row_firstTotalEffort = FindRow(ws, "First Total Effort")
-    
-End Sub
-
 Private Function FindRow(ws As Worksheet, target As String) As Integer
     ' Function looks for a target text within the first column from row 1 to row 500
     ' and returns the row number or 0 if not found (works on hidden rows)

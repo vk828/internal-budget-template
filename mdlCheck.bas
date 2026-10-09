@@ -24,7 +24,7 @@ Sub InsertRowsForCheckCell()
     Dim targetCell As Range
     
     Set ws = ActiveSheet
-    grid.MapSheetForCheck ws
+    grid.MapSheet ws
     
     ' the code relies on these three labeles. If they are not present, exit sub
     If (grid.row_firstTotalEffort = 0 Or grid.column_onCoreProcedures = 0 Or grid.row_checkCell = 0) Then Exit Sub

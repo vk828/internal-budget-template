@@ -371,17 +371,17 @@ End Sub
 Function IsTitleEnabled(wkb As Workbook, titleNumber As Integer) As Boolean
 'returns true if title is enabled on salary calculations sheet; false otherwise
     
-    Dim Sh As Worksheet
+    Dim sh As Worksheet
     Dim grid As New clsGridSalaryCalcs
     
     'check if sheet exists
     If SheetExists(salaryCalcsName, wkb) Then
-        Set Sh = wkb.Sheets(salaryCalcsName)
-        grid.MapSheet Sh
+        Set sh = wkb.Sheets(salaryCalcsName)
+        grid.MapSheet sh
         
         'check that labels exist on a sheet, and if they do check if a title is enabled
         If grid.row_titleSelection > 0 And grid.column_firstTitle > 0 Then
-            If Sh.Cells(grid.row_titleSelection, grid.column_firstTitle + titleNumber).Value = "Yes" Then
+            If sh.Cells(grid.row_titleSelection, grid.column_firstTitle + titleNumber).Value = "Yes" Then
                 IsTitleEnabled = True
             End If
         End If
