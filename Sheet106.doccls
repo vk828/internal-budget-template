@@ -2,7 +2,7 @@
 
 'Private Sub Worksheet_Activate()
 '    Application.Calculation = xlCalculationManual
-'    UpdateShapeText ActiveSheet, btnName_btnCurrSheetCalcsOnly, btnOffMsg_btnCurrSheetCalcsOnly
+'    utilities.UpdateShapeText ActiveSheet, btnName_btnCurrSheetCalcsOnly, btnOffMsg_btnCurrSheetCalcsOnly
 '    MsgBox "Started calculation boost session for " & ActiveSheet.Name & ". Workbook calculation is paused except for this sheet.", vbInformation, "Excel Speed Boost"
 '
 'End Sub

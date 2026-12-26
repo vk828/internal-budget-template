@@ -11,59 +11,6 @@ Attribute VB_Name = "mdlButtons"
 ' ========================================================================
 Option Explicit
 
-Public Const btnName_studyTeamView As String = "btnStudyTeamView"
-Public Const btnName_sponsorLabels As String = "btnSponsorLabels"
-Public Const btnName_procedureBasedEffort As String = "btnProcedureBasedEffort"
-Public Const btnName_cptCodeCheck As String = "btnCptCodeCheck"
-Public Const btnName_bdgtAnalysisRec As String = "btnBdgtAnalysisRec"
-'Public Const btnName_check As String = "btnCheck"
-Public Const btnName_scratchPad As String = "btnScratchPad"
-Public Const btnName_totalEffort As String = "btnTotalEffort"
-Public Const btnName_btnNAFees As String = "btnNAFees"
-Public Const btnName_btnIntrBdgtFee As String = "btnIntrBdgtFee"
-Public Const btnName_btnNARows As String = "btnNARows"
-Public Const btnName_btnRevCodeTable As String = "btnRevCodeTable"
-Public Const btnName_btnCurrSheetCalcsOnly  As String = "btnCurrSheetCalcsOnly"
-Public Const btnName_btnEvents  As String = "btnEvents"
-
-Public Const btnShowMsg_studyTeamView As String = "Show Study Team View"
-Public Const btnShowMsg_sponsorLabels As String = "Show Sponsor Labels"
-Public Const btnShowMsg_procedureBasedEffort As String = "Show Effort Based Costs"
-Public Const btnShowMsg_cptCodeCheck As String = "Show CPT Code Check"
-Public Const btnShowMsg_bdgtAnalysisRec As String = "Show Budget Analysis and Recon"
-'Public Const btnShowMsg_check As String = "Show Visit Reconciliation Tool"
-Public Const btnShowMsg_scratchPad As String = "Show Scratch Pad"
-Public Const btnShowMsg_totalEffort As String = "Show Total Effort"
-Public Const btnShowMsg_btnNAFees As String = "Show All Fees"
-Public Const btnShowMsg_btnIntrBdgtFee As String = "Show Internal Admin Items"
-Public Const btnShowMsg_btnNARows As String = "Show N/A Rows"
-Public Const btnShowMsg_btnRevCodeTable As String = "Show Rev Code Table"
-
-' can't add "& Chr(10) &" to a constant; this is a workaround
-Public btnHideMsg_studyTeamView As String
-
-Public Const btnHideMsg_sponsorLabels As String = "Hide Sponsor Labels"
-Public Const btnHideMsg_procedureBasedEffort As String = "Hide Effort Based Costs"
-Public Const btnHideMsg_cptCodeCheck As String = "Hide CPT Code Check"
-Public Const btnHideMsg_bdgtAnalysisRec As String = "Reset/Hide Budget Analysis and Recon"
-'Public Const btnHideMsg_check As String = "Reset/Hide Visit Reconciliation Tool"
-Public Const btnHideMsg_scratchPad As String = "Hide Scratch Pad"
-Public Const btnHideMsg_totalEffort As String = "Hide Total Effort"
-Public Const btnHideMsg_btnNAFees As String = "Hide N/A Fees"
-Public Const btnHideMsg_btnIntrBdgtFee As String = "Hide Internal Admin Items"
-Public Const btnHideMsg_btnNARows As String = "Hide N/A Rows"
-Public Const btnHideMsg_btnRevCodeTable As String = "Hide Rev Code Table"
-
-Public Const btnOnMsg_btnCurrSheetCalcsOnly = "Calculate Current Sheet Only"
-Public Const btnOffMsg_btnCurrSheetCalcsOnly = "Calculate All Sheets"
-
-Public Const btnOnMsg_btnEvents = "Enable Events"
-Public Const btnOffMsg_btnEvents = "Disable Events"
-
-Public Sub InitializeConstants()
-    btnHideMsg_studyTeamView = "Unhide All" & vbLf & "(Reset View)"
-End Sub
-
 ' 1. THE BUTTON MACRO: Freezes the rest of the workbook
 Sub FreezeOthersAndCalculateOnlyActive()
     
@@ -89,7 +36,7 @@ Sub FreezeOthersAndCalculateOnlyActive()
             ' Force the initial calculation on your active sheet
             ActiveSheet.Calculate
 
-            MsgBox "Calculating " & ActiveSheet.Name & " (current worksheet only). All other worksheets are paused.", vbInformation, "Excel Speed Boost - ON"
+            MsgBox "Calculating " & ActiveSheet.name & " (current worksheet only). All other worksheets are paused.", vbInformation, "Excel Speed Boost - ON"
             
         Else
             btn.TextFrame2.TextRange.Text = btnOnMsg_btnCurrSheetCalcsOnly
@@ -104,6 +51,7 @@ Sub FreezeOthersAndCalculateOnlyActive()
         End If
     End With
     
+    Utilities.WakeUpSpecificButtons
     
 End Sub
 
@@ -122,18 +70,19 @@ Public Sub ShowRevCodeTable()
     With ActiveSheet
         If btn.TextFrame2.TextRange.Text = btnShowMsg_btnRevCodeTable Then
             btn.TextFrame2.TextRange.Text = btnHideMsg_btnRevCodeTable
-            .Rows("8:26").Hidden = False
+            .Rows("8:28").Hidden = False
         Else
             btn.TextFrame2.TextRange.Text = btnShowMsg_btnRevCodeTable
-            .Rows("8:26").Hidden = True
+            .Rows("8:28").Hidden = True
         End If
     End With
 
+    Utilities.WakeUpSpecificButtons
 
 End Sub
 
-Public Sub ShowCPTCodeCheck()
-'arm_template button
+Public Sub ShowCPTCodeCheck(Optional isCalledByCheckAndRunButtonSub As Boolean)
+' Arm_*, INV_Procedures, and Bundle Rates sheet button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
 '    If TypeName(Application.Caller) <> "String" Then
@@ -159,16 +108,19 @@ Public Sub ShowCPTCodeCheck()
     With ActiveSheet
         If btn.TextFrame2.TextRange.Text = btnHideMsg_cptCodeCheck Then
             btn.TextFrame2.TextRange.Text = btnShowMsg_cptCodeCheck
-            .Range(.Cells(1, 2), .Cells(1, grid.column_chargemaster + 2)).entireColumn.Hidden = True
+            .Columns(grid.column_chargemaster - 1).Resize(, 4).Hidden = True
         Else
             btn.TextFrame2.TextRange.Text = btnHideMsg_cptCodeCheck
-            .Range(.Cells(1, 2), .Cells(1, grid.column_chargemaster + 2)).entireColumn.Hidden = False
+            .Columns(grid.column_chargemaster - 1).Resize(, 4).Hidden = False
         End If
     End With
-
+    
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
 End Sub
 
-Public Sub ShowProcedureEffort()
+Public Sub ShowProcedureEffort(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -204,6 +156,11 @@ Public Sub ShowProcedureEffort()
             ShowTitleSpecificProcedureEffort
         End If
     End With
+    
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
 End Sub
 
 Private Sub ShowTitleSpecificProcedureEffort()
@@ -238,7 +195,7 @@ Private Sub ShowTitleSpecificProcedureEffort()
 
 End Sub
 
-Public Sub ShowFeeEffort()
+Public Sub ShowFeeEffort(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'INV_Admin button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -283,9 +240,15 @@ Public Sub ShowFeeEffort()
             Next i
         End If
     End With
+    
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
 End Sub
 
-Public Sub ShowStudyTeamView()
+Public Sub ShowStudyTeamView(Optional isCalledByCheckAndRunButtonSub As Boolean)
+' this sub is for study team view buttons on Arm_*, INV_Admin, and INV_Procedures
 
 '    ' Safeguard Application.Caller against being run from F5 or Alt+F8
 '    If TypeName(Application.Caller) <> "String" Then
@@ -293,18 +256,30 @@ Public Sub ShowStudyTeamView()
 '        Exit Sub
 '    End If
     
-    InitializeConstants
+    ' this call is needed to make the 'Unhide All (Reset View)' caption show in two rows
+    mdlConstants.InitializeConstants
+    
+    Utilities.TurnOffBackground
 
-    If ActiveSheet.Name = invAdminName Then
+    If ActiveSheet.name = invAdminName Then
         ShowStudyTeamView_InvAdim
+    ElseIf ActiveSheet.name = invProceduresName Then
+        ShowStudyTeamView_InvProcedures
     Else
-        ShowStudyTeamView_ArmsAndInvProcedures
+        ShowStudyTeamView_Arms
+    End If
+    
+    Utilities.TurnOnBackground
+    
+    ' this call is needed to show buttons in case they randomly disappear from view
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
     End If
 
 End Sub
 
 Private Sub ShowStudyTeamView_InvAdim()
-'INV_Admin button
+' INV_Admin button
     
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
 '    If TypeName(Application.Caller) <> "String" Then
@@ -328,7 +303,8 @@ Private Sub ShowStudyTeamView_InvAdim()
         grid.column_firstEffort = 0 Or _
         grid.column_budgetRate = 0 Or _
         grid.column_feeTableComment = 0 Or _
-        grid.column_sponsorFee = 0) Then Exit Sub
+        grid.column_sponsorFee = 0 Or _
+        grid.column_sponsorRate = 0) Then Exit Sub
 
     Dim btn As Shape
     Set btn = ActiveSheet.Shapes(btnName_studyTeamView)
@@ -343,78 +319,36 @@ Private Sub ShowStudyTeamView_InvAdim()
             ' 1. change button caption
             btn.TextFrame2.TextRange.Text = btnHideMsg_studyTeamView
             
-            ' 2. change captions for three other buttons
-            UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnShowMsg_procedureBasedEffort
-            UpdateShapeText ActiveSheet, btnName_btnNAFees, btnShowMsg_btnNAFees
-            UpdateShapeText ActiveSheet, btnName_btnIntrBdgtFee, btnShowMsg_btnIntrBdgtFee
+            ' 2. Hide from 'Internal Budget Fee' through 'Fee Table Comment' columns
+            .Range(.Columns(grid.column_intrBdgtFee), .Columns(grid.column_feeTableComment)).Hidden = True
             
-            ' 3. Hide IntrBdgtFee
-            .Columns(grid.column_intrBdgtFee).Hidden = True
+            ' 3. Unhide three sets of columns: 'Comments', 'Sponsor Rate', and columns from 'Budget Rate' through 'Frequency'
+            .Columns(grid.column_intrBdgtFee + 1).Hidden = False
+            .Columns(grid.column_sponsorRate).Hidden = False
+            .Columns(grid.column_budgetRate).Resize(, 3).Hidden = False
             
-            ' 4. Hide Effort columns
-            .Range(.Columns(grid.column_firstEffort), .Columns(grid.column_firstEffort + 8)).Hidden = True
+            ' 4. click three buttons
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_procedureBasedEffort, True, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_btnNAFees, True, btnShowMsg_btnNAFees, btnHideMsg_btnNAFees)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_btnIntrBdgtFee, True, btnShowMsg_btnIntrBdgtFee, btnHideMsg_btnIntrBdgtFee)
             
-            ' 5. Hide columns after frequency
-            
-            .Range(.Columns(grid.column_budgetRate + 3), .Columns(grid.column_feeTableComment)).Hidden = True
-            
-            ' 6. Hide N/As
-            'turn off screen updating and autocalculation
-            Application.ScreenUpdating = False
-            Application.Calculation = xlManual
-            
-            For i = 1 To grid.row_end - grid.row_start - 1
-                currRow = grid.row_start + i
-                
-                ' Safeguard against cell errors (#REF!, #VALUE!, etc.) crashing the code
-                If Not IsError(.Cells(currRow, grid.column_sponsorFee).Value) Then
-                    feeName = CStr(.Cells(currRow, grid.column_sponsorFee).Value)
-                
-                    If LCase(feeName) = "n/a" Or LCase(feeName) = "na" Then
-                        .Rows(currRow).Hidden = True
-                        feeName = ""
-                    End If
-                End If
-            Next i
-            
-            ' 7. Hide Totals row
+            ' 5. Hide Totals row
             .Rows(grid.row_end + 1).Hidden = True
-            
-            'turn on screen updating and autocalculation
-            Application.ScreenUpdating = True
-            Application.Calculation = xlAutomatic
+
         Else
             ' 1. change button caption
             btn.TextFrame2.TextRange.Text = btnShowMsg_studyTeamView
             
-            ' 2. change captions for three other buttons
-            UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnHideMsg_procedureBasedEffort
-            UpdateShapeText ActiveSheet, btnName_btnNAFees, btnHideMsg_btnNAFees
-            UpdateShapeText ActiveSheet, btnName_btnIntrBdgtFee, btnHideMsg_btnIntrBdgtFee
+            ' 2. Unhide from 'Internal Budget Fee' through 'Fee Table Comment' columns except Effort columns
+            .Range(.Columns(grid.column_intrBdgtFee), .Columns(grid.column_firstEffort - 1)).Hidden = False
+            .Range(.Columns(grid.column_sponsorRate), .Columns(grid.column_feeTableComment)).Hidden = False
             
-            ' 3. Unhide IntrBdgtFee
-            .Columns(grid.column_intrBdgtFee).Hidden = False
+            ' 3. click three buttons
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_btnNAFees, False, btnShowMsg_btnNAFees, btnHideMsg_btnNAFees)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_btnIntrBdgtFee, False, btnShowMsg_btnIntrBdgtFee, btnHideMsg_btnIntrBdgtFee)
             
-            ' 4. Unhide Effort columns
-            'hide all columns in case a user unhid any manually
-            .Range(.Columns(grid.column_firstEffort), .Columns(grid.column_firstEffort + 8)).Hidden = True
-            
-            'unhide those that are enabled
-            For i = 0 To 8
-                If mdlSalaryCalcs.IsTitleEnabled(ActiveSheet.Parent, i) Then
-                    'unhide colums that apply
-                    .Columns(grid.column_firstEffort + i).Hidden = False
-                End If
-            Next i
-
-            ' 5. Unhide columns after frequency
-            
-            .Range(.Columns(grid.column_budgetRate + 3), .Columns(grid.column_feeTableComment)).Hidden = False
-
-            ' 6. Unhide all fees
-            .Rows(grid.row_start & ":" & grid.row_end).Hidden = False
-            
-            ' 7. Hide Totals row
+            ' 4. Unhide Totals row
             .Rows(grid.row_end + 1).Hidden = False
 
         End If
@@ -422,9 +356,8 @@ Private Sub ShowStudyTeamView_InvAdim()
 
 End Sub
 
-Private Sub ShowStudyTeamView_ArmsAndInvProcedures()
-'Arm_Template button
-'INV_Procedures button
+Private Sub ShowStudyTeamView_InvProcedures()
+' INV_Procedures button
     
     ' Hide Label column and row
     With ActiveSheet
@@ -436,131 +369,207 @@ Private Sub ShowStudyTeamView_ArmsAndInvProcedures()
     grid.MapSheet ActiveSheet
     
     ' abandon the sub if the label(s) it requires are missing
-    ' applies to both
     If (grid.column_chargemaster = 0 Or _
         grid.column_cptCode = 0 Or _
         grid.column_budgetRate = 0 Or _
         grid.column_advancedButtons = 0 Or _
         grid.row_beginEffortSubtotals = 0 Or _
         grid.row_endEffortSubtotals = 0 Or _
-        grid.column_piEffort = 0) Then Exit Sub
-    
-    'applies to INV_procedures specifically
-    If ActiveSheet.Name = invProceduresName Then
-        If (grid.column_onCoreProcedures = 0) Then Exit Sub
-    
-    'applies to Arms specifically
-    Else
-        If (grid.column_sponsorProcedures = 0 Or _
-            grid.row_sponsorVisits = 0 Or _
-            grid.row_sponsorTotals = 0 Or _
-            grid.row_lastTotalEffort = 0 Or _
-            grid.row_scratchPadTop = 0 Or _
-            grid.row_scratchPadBottomPlus1 = 0 Or _
-            grid.row_firstTotalEffort = 0) Then Exit Sub
-    End If
-    
+        grid.column_piEffort = 0 Or _
+        grid.column_onCoreProcedures = 0 Or _
+        grid.column_horizontalTotals = 0) Then Exit Sub
+        
     Dim btn As Shape
     Set btn = ActiveSheet.Shapes(btnName_studyTeamView)
     
     With ActiveSheet
         If btn.TextFrame2.TextRange.Text = btnShowMsg_studyTeamView Then
                         
-            ' 1. change button caption
+            ' 1. Change button caption
             btn.TextFrame2.TextRange.Text = btnHideMsg_studyTeamView
+
+            ' 2. Hide from 'Oncore Procedures' through 'Budget Rate' columns
+            .Range(.Columns(grid.column_onCoreProcedures), .Columns(grid.column_budgetRate)).Hidden = True
             
-            ' 2. change captions for three other buttons if on 'Arm*'
-            If .Name <> invProceduresName Then
-                UpdateShapeText ActiveSheet, btnName_sponsorLabels, btnShowMsg_sponsorLabels
-                UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnShowMsg_procedureBasedEffort
-                UpdateShapeText ActiveSheet, btnName_cptCodeCheck, btnShowMsg_cptCodeCheck
-                UpdateShapeText ActiveSheet, btnName_bdgtAnalysisRec, btnShowMsg_bdgtAnalysisRec
-                'UpdateShapeText ActiveSheet, btnName_check, btnShowMsg_check
-                UpdateShapeText ActiveSheet, btnName_scratchPad, btnShowMsg_scratchPad
-                UpdateShapeText ActiveSheet, btnName_totalEffort, btnShowMsg_totalEffort
-            Else
-                UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnShowMsg_procedureBasedEffort
-                UpdateShapeText ActiveSheet, btnName_cptCodeCheck, btnShowMsg_cptCodeCheck
-            End If
-            
-            ' 3. Hide COLUMNs: from second through Chargemaster + 2
-            .Range(.Columns(2), .Columns(grid.column_chargemaster + 2)).Hidden = True
-            
-            ' 4. Hide COLUMN: Sponsor Procedures for 'Arm_...' sheets and Oncore Procedures for 'Invoices_Procedures' sheet
-            If .Name <> invProceduresName Then
-                .Columns(grid.column_sponsorProcedures).Hidden = True
-            Else
-                .Columns(grid.column_onCoreProcedures).Hidden = True
-            End If
-            
-            ' 5. Hide COLUMNs: from CPT Code + 1 through Budget Rate - 1
-            .Range(.Columns(grid.column_cptCode + 1), .Columns(grid.column_budgetRate - 1)).Hidden = True
-            
-            ' 6. Hide advanced buttons
+            ' 3. Unhide four sets of columns: 'Comments', 'CPT Code', 'Accepted Sponsor Rate', and 'Budget Rate' through 'Totals' columns
+            .Columns(grid.column_cptCode - 1).Hidden = False
+            .Columns(grid.column_cptCode).Hidden = False
+            .Columns(grid.column_budgetRate - 2).Hidden = False
+            .Range(.Columns(grid.column_budgetRate), .Columns(grid.column_horizontalTotals)).Hidden = False
+                                   
+            ' 4. click two buttons
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_cptCodeCheck, True, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_procedureBasedEffort, True, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+
+            ' 5. Hide advanced buttons
             .Columns(grid.column_advancedButtons).Hidden = True
-                    
-            If .Name <> invProceduresName Then
-                ' 7. Hide ROW: Sponsor Visits
-                .Rows(grid.row_sponsorVisits).Hidden = True
-    
-                ' 8. Hide ROWs: from Sponsor Totals - 2 through Last Total Effort and from Scratch Pad Tob to Bottom
-                .Rows(grid.row_sponsorTotals - 2 & ":" & grid.row_lastTotalEffort + 1).Hidden = True
-                .Rows(grid.row_scratchPadTop & ":" & grid.row_scratchPadBottomPlus1 - 1).Hidden = True
-            End If
-            
-            '9. Hide procedure effort rows
-            .Rows(grid.row_beginEffortSubtotals & ":" & grid.row_endEffortSubtotals + 1).Hidden = True
-            
+                        
         Else
             ' 1. change button caption
             btn.TextFrame2.TextRange.Text = btnShowMsg_studyTeamView
             
-            ' 2. change captions for three other buttons if on 'Arm*'
-            If .Name <> invProceduresName Then
-                UpdateShapeText ActiveSheet, btnName_sponsorLabels, btnHideMsg_sponsorLabels
-                UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnHideMsg_procedureBasedEffort
-                UpdateShapeText ActiveSheet, btnName_cptCodeCheck, btnHideMsg_cptCodeCheck
-                UpdateShapeText ActiveSheet, btnName_bdgtAnalysisRec, btnHideMsg_bdgtAnalysisRec
-                'UpdateShapeText ActiveSheet, btnName_check, btnHideMsg_check
-            Else
-                UpdateShapeText ActiveSheet, btnName_procedureBasedEffort, btnHideMsg_procedureBasedEffort
-                UpdateShapeText ActiveSheet, btnName_cptCodeCheck, btnHideMsg_cptCodeCheck
-            End If
+            ' 2. Unhide columns from 'Oncore Procedures' through 'Totals' except PI, CRC, and Nurse Effort
+            .Range(.Columns(grid.column_onCoreProcedures), .Columns(grid.column_piEffort - 1)).Hidden = False
+            .Range(.Columns(grid.column_piEffort + 3), .Columns(grid.column_horizontalTotals)).Hidden = False
             
-            ' 3. Unhide COLUMNs: from second through Chargemaster + 2
-            .Range(.Columns(2), .Columns(grid.column_chargemaster + 2)).Hidden = False
+            ' 3. click two buttons
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+            
+            ' 4. Unhide advanced buttons
+            .Columns(grid.column_advancedButtons).Hidden = False
+                            
+        End If
+    End With
+
+End Sub
+
+Private Sub ShowStudyTeamView_Arms()
+' Arm_* button
     
-            ' 4. Unhide COLUMN: Sponsor Procedures for 'Arm_...' sheets and Oncore Procedures for 'Invoices_Procedures' sheet
-            If .Name <> invProceduresName Then
-                .Columns(grid.column_sponsorProcedures).Hidden = False
-            Else
-                .Columns(grid.column_onCoreProcedures).Hidden = False
+    ' Hide Label column and row
+    With ActiveSheet
+        .Columns(1).Hidden = True
+        .Rows(1).Hidden = True
+    End With
+
+    Dim procedureEffortRng As Range
+    Dim effortSum As Variant
+
+    Dim grid As New clsGrid
+    grid.MapSheet ActiveSheet
+    
+    ' abandon the sub if the label(s) it requires are missing
+    If (grid.column_advancedButtons = 0 Or _
+        grid.column_budgetRate = 0 Or _
+        grid.column_chargemaster = 0 Or _
+        grid.column_cptCode = 0 Or _
+        grid.column_onCoreProcedures = 0 Or _
+        grid.column_piEffort = 0 Or _
+        grid.column_sponsorProcedures = 0 Or _
+        grid.row_beginEffortSubtotals = 0 Or _
+        grid.row_checkCell = 0 Or _
+        grid.row_endEffortSubtotals = 0 Or _
+        grid.row_estimatedTotalCost = 0 Or _
+        grid.row_firstProcedure = 0 Or _
+        grid.row_firstTotalEffort = 0 Or _
+        grid.row_lastTotalEffort = 0 Or _
+        grid.row_scratchPadBottomPlus1 = 0 Or _
+        grid.row_scratchPadTop = 0 Or _
+        grid.row_sponsorTotals = 0 Or _
+        grid.row_sponsorVisits = 0) Then Exit Sub
+    
+    Dim btn As Shape
+    Set btn = ActiveSheet.Shapes(btnName_studyTeamView)
+    
+    With ActiveSheet
+        If btn.TextFrame2.TextRange.Text = btnShowMsg_studyTeamView Then
+            
+            ' 1. unfreeze panes and remove split
+            Utilities.UnfreezeAndRemoveSplit
+            
+            ' 2. Change button caption
+            btn.TextFrame2.TextRange.Text = btnHideMsg_studyTeamView
+            
+            ' 3. Hide from 'Sponsor Procedures' through 'Budget Rate' columns
+            .Range(.Columns(grid.column_sponsorProcedures), .Columns(grid.column_budgetRate)).Hidden = True
+            
+            ' 4. Unhide four columns: 'Comments', 'CPT Code', 'Accepted Sponsor Rate', and 'Budget Rate'
+            .Columns(grid.column_cptCode - 1).Hidden = False
+            .Columns(grid.column_cptCode).Hidden = False
+            .Columns(grid.column_budgetRate - 2).Hidden = False
+            .Columns(grid.column_budgetRate).Hidden = False
+            
+            ' 5. Click six buttons
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_cptCodeCheck, True, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_sponsorLabels, True, btnShowMsg_sponsorLabels, btnHideMsg_sponsorLabels)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_procedureBasedEffort, True, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_bdgtAnalysisRec, True, btnShowMsg_bdgtAnalysisRec, btnHideMsg_bdgtAnalysisRec)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_scratchPad, True, btnShowMsg_scratchPad, btnHideMsg_scratchPad)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_totalEffort, True, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
+
+            ' 6. Hide 'Advanced Buttons' column
+            .Columns(grid.column_advancedButtons).Hidden = True
+            
+            ' 7. If budget has minutes in procedures, click 'Show Effort Based Costs' and 'Show Total Effort' buttons
+            
+            ' check additional required lables and proceed only if they are available
+            If Not (grid.column_firstVisit = 0 Or _
+                    grid.column_lastVisitPlus1 = 0) Then
+                
+                Set procedureEffortRng = .Range(.Cells(grid.row_beginEffortSubtotals + 1, grid.column_firstVisit), _
+                                                .Cells(grid.row_endEffortSubtotals, grid.column_lastVisitPlus1 - 1))
+                                                
+                effortSum = Application.Sum(procedureEffortRng)
+                
+                If Not IsError(effortSum) Then
+                    effortSum = Round(CDbl(effortSum), 4)
+                    
+                    If effortSum <> 0 Then
+                        Call Utilities.CheckAndRunButton(ActiveSheet, btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+                        Call Utilities.CheckAndRunButton(ActiveSheet, btnName_totalEffort, False, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
+                    End If
+                End If
+                
             End If
             
-            ' 5. Unhide COLUMNs: from CPT Code + 1 through Budget Rate - 1
-            .Range(.Columns(grid.column_cptCode + 1), .Columns(grid.column_budgetRate - 1)).Hidden = False
+            ' 8. Freeze panes
+            .Cells(1, 1).Select
+            .Cells(grid.row_firstProcedure, grid.column_budgetRate + 1).Select
+            ActiveWindow.FreezePanes = True
+
+        Else
+            ' 1. unfreeze panes and remove split
+            Utilities.UnfreezeAndRemoveSplit
             
-            ' 6. Unhide advanced buttons
+            ' 2. change button caption
+            btn.TextFrame2.TextRange.Text = btnShowMsg_studyTeamView
+            
+            ' 3. Unhide columns from 'Sponsor Procedures' through 'Budget Rate' except PI, CRC, and Nurse Effort
+            .Range(.Columns(grid.column_sponsorProcedures), .Columns(grid.column_piEffort - 1)).Hidden = False
+            .Range(.Columns(grid.column_piEffort + 3), .Columns(grid.column_budgetRate)).Hidden = False
+            
+            ' 4. Click six buttons
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_sponsorLabels, False, btnShowMsg_sponsorLabels, btnHideMsg_sponsorLabels)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_bdgtAnalysisRec, False, btnShowMsg_bdgtAnalysisRec, btnHideMsg_bdgtAnalysisRec)
+            
+            ' Two stay hidden
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_scratchPad, True, btnShowMsg_scratchPad, btnHideMsg_scratchPad)
+            Call Utilities.CheckAndRunButton(ActiveSheet, btnName_totalEffort, True, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
+                        
+            ' 5. Unhide advanced buttons
             .Columns(grid.column_advancedButtons).Hidden = False
             
-            If .Name <> invProceduresName Then
-                ' 7. Unhide ROW: Sponsor Visits
-                .Rows(grid.row_sponsorVisits).Hidden = False
+            ' 6. If budget has minutes in procedures, click 'Show Total Effort' button
             
-                ' 8. Unhide ROWs: from Sponsor Totals - 2 through First Total Effort - 2
-                .Rows((grid.row_sponsorTotals - 2) & ":" & grid.row_firstTotalEffort - 2).Hidden = False
+            ' check additional required lables and proceed only if they are available
+            If Not (grid.column_firstVisit = 0 Or _
+                grid.column_lastVisitPlus1 = 0) Then
+            
+                Set procedureEffortRng = .Range(.Cells(grid.row_beginEffortSubtotals + 1, grid.column_firstVisit), _
+                                                .Cells(grid.row_endEffortSubtotals, grid.column_lastVisitPlus1 - 1))
+                
+                effortSum = Application.Sum(procedureEffortRng)
+                
+                If Not IsError(effortSum) Then
+                    effortSum = Round(CDbl(effortSum), 4)
+                    
+                    If effortSum <> 0 Then
+                        Call Utilities.CheckAndRunButton(ActiveSheet, btnName_totalEffort, False, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
+                    Else
+                        Call Utilities.CheckAndRunButton(ActiveSheet, btnName_totalEffort, True, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
+                    End If
+                End If
             End If
-            
-            ' 9. Unhide title specific procedure effort
-            .Range(.Columns(grid.column_piEffort), .Columns(grid.column_piEffort + 2)).Hidden = True
-            ShowTitleSpecificProcedureEffort
             
         End If
     End With
 
 End Sub
 
-Public Sub ShowSponsorLabels()
+Public Sub ShowSponsorLabels(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'arm_template button
 
 '    ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -579,7 +588,8 @@ Public Sub ShowSponsorLabels()
     grid.MapSheet ActiveSheet
     
     ' abandon the sub if the label(s) it requires are missing
-    If (grid.column_sponsorProcedures = 0 Or grid.row_sponsorVisits = 0) Then Exit Sub
+    If (grid.column_sponsorProcedures = 0 Or _
+        grid.row_sponsorVisits = 0) Then Exit Sub
     
     Dim btn As Shape
     Set btn = ActiveSheet.Shapes(btnName_sponsorLabels)
@@ -595,9 +605,14 @@ Public Sub ShowSponsorLabels()
             .Rows(grid.row_sponsorVisits).Hidden = False
         End If
     End With
+    
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
 End Sub
 
-Public Sub ShowIntrBdgtFees()
+Public Sub ShowIntrBdgtFees(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'INV_Admin button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -630,9 +645,14 @@ Public Sub ShowIntrBdgtFees()
             .Columns(grid.column_intrBdgtFee).Hidden = False
         End If
     End With
+    
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
 End Sub
 
-Public Sub HideNAFees()
+Public Sub HideNAFees(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'INV_Admin button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -655,7 +675,9 @@ Public Sub HideNAFees()
     Dim currRow As Integer
     
     ' abandon the sub if the label(s) it requires are missing
-    If (grid.column_sponsorFee = 0 Or grid.row_start = 0 Or grid.row_end = 0) Then Exit Sub
+    If (grid.column_sponsorFee = 0 Or _
+        grid.row_start = 0 Or _
+        grid.row_end = 0) Then Exit Sub
     
     ' Set up Error Handler to guarantee Calculation and Screen Updating turn back on
     On Error GoTo CleanExit
@@ -674,8 +696,8 @@ Public Sub HideNAFees()
                 currRow = grid.row_start + i
                 
                 ' Safeguard against cell errors (#REF!, #VALUE!, etc.) crashing the code
-                If Not IsError(.Cells(currRow, grid.column_sponsorFee).Value) Then
-                    feeName = CStr(.Cells(currRow, grid.column_sponsorFee).Value)
+                If Not IsError(.Cells(currRow, grid.column_sponsorFee).value) Then
+                    feeName = CStr(.Cells(currRow, grid.column_sponsorFee).value)
                 
                     If LCase(feeName) = "n/a" Or LCase(feeName) = "na" Then
                         .Rows(currRow).Hidden = True
@@ -700,9 +722,14 @@ CleanExit:
     If Err.Number <> 0 Then
         MsgBox "An error occurred: " & Err.Description, vbCritical, "Error " & Err.Number
     End If
+    
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
 End Sub
 
-Public Sub HideNARows()
+Public Sub HideNARows(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'Bundled_Rates button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -753,8 +780,8 @@ Public Sub HideNARows()
                     currRow = grid.row_firstProcedure + i
                     
                     ' Safeguard against cell errors (#REF!, #VALUE!, etc.) crashing the code
-                    If Not IsError(.Cells(currRow, grid.column_filterText).Value) Then
-                        filterText = CStr(.Cells(currRow, grid.column_filterText).Value)
+                    If Not IsError(.Cells(currRow, grid.column_filterText).value) Then
+                        filterText = CStr(.Cells(currRow, grid.column_filterText).value)
                     
                         If LCase(filterText) = "n/a" Or LCase(filterText) = "" Then
                             .Rows(currRow).Hidden = True
@@ -778,11 +805,24 @@ CleanExit:
     If Err.Number <> 0 Then
         MsgBox "An error occurred: " & Err.Description, vbCritical, "Error " & Err.Number
     End If
+    
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
 
 End Sub
 
 Public Sub UpdateCAComments()
 
+    ' Safeguard Application.Caller against being run from F5 or Alt+F8
+    If TypeName(Application.Caller) <> "String" Then
+        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
+        Exit Sub
+    End If
+    
+    Dim wasAutoSaveOn As Boolean
+    Utilities.SetAutoSave False, wasAutoSaveOn
+    
     Dim i                           As Integer
     Dim patternList                 As Variant
     Dim isInPatternList                  As Boolean
@@ -804,12 +844,6 @@ Public Sub UpdateCAComments()
     Dim returnArray As String
     Dim targetCell As Range
     Dim targetFill As Range
-
-    ' Safeguard Application.Caller against being run from F5 or Alt+F8
-    If TypeName(Application.Caller) <> "String" Then
-        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
-        Exit Sub
-    End If
 
     ' Hide Label column and row
     With ActiveSheet
@@ -844,7 +878,7 @@ Public Sub UpdateCAComments()
         
         ' Test against our pattern
         For i = LBound(patternList) To UBound(patternList)
-            If UCase(ws.Name) Like UCase(patternList(i)) Then
+            If UCase(ws.name) Like UCase(patternList(i)) Then
                 isInPatternList = True
                 Exit For ' stop checking patterns
             End If
@@ -901,6 +935,10 @@ CleanExit:
     End If
     
     Utilities.TurnOnBackground
+    
+    Utilities.WakeUpSpecificButtons
+    Utilities.SetAutoSave True, wasAutoSaveOn
+    
     Exit Sub
     
 ErrorHandler:
@@ -919,7 +957,10 @@ Public Sub MakeArmDriver()
         MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
         Exit Sub
     End If
-        
+    
+    Dim wasAutoSaveOn As Boolean
+    Utilities.SetAutoSave False, wasAutoSaveOn
+    
     Dim btn As Shape
     Set btn = ActiveSheet.Shapes(Application.Caller)
     
@@ -941,10 +982,10 @@ Public Sub MakeArmDriver()
         Utilities.TurnOnBackground
         
         'cals back to auto; change button state
-        UpdateShapeText ActiveSheet, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
+        Utilities.UpdateShapeText ActiveSheet, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
         
         
-        MsgBox "You chose Yes. '" & ActiveSheet.Name & "' sheet is now a driver! " _
+        MsgBox "You chose Yes. '" & ActiveSheet.name & "' sheet is now a driver! " _
         & "Please note that the other Arm(s) will not automatically become dependent on this Arm. " _
         & "Please make sure to make the other Arm(s) dependent on this Arm if necessary."
         
@@ -952,6 +993,10 @@ Public Sub MakeArmDriver()
         ' What to do if they click No
         MsgBox "You chose No. The macro is stopped."
     End If
+    
+    Utilities.WakeUpSpecificButtons
+    Utilities.SetAutoSave True, wasAutoSaveOn
+    
 End Sub
 
 Public Sub MakeArmDependent()
@@ -962,6 +1007,9 @@ Public Sub MakeArmDependent()
         MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
         Exit Sub
     End If
+    
+    Dim wasAutoSaveOn As Boolean
+    Utilities.SetAutoSave False, wasAutoSaveOn
     
     Dim btn As Shape
     Dim wsDependent As Worksheet
@@ -990,7 +1038,7 @@ Public Sub MakeArmDependent()
         driverSheetName = frmSelectDriver.SelectedSheet
         
         ' Keep showing the form if user selected the exact same sheet
-        Do While LCase(driverSheetName) = LCase(wsDependent.Name)
+        Do While LCase(driverSheetName) = LCase(wsDependent.name)
             MsgBox "A sheet cannot be a dependent of itself! Please select a different driver sheet.", _
                    vbExclamation, "Invalid Selection"
             
@@ -1012,7 +1060,7 @@ Public Sub MakeArmDependent()
             'return view back to dependent sheet
             wsDependent.Activate
             
-            MsgBox "You chose Yes. '" & wsDependent.Name & "' sheet is now a dependent of '" & driverSheetName & "' sheet! " _
+            MsgBox "You chose Yes. '" & wsDependent.name & "' sheet is now a dependent of '" & driverSheetName & "' sheet! " _
                     & "Please note that '" & driverSheetName & "'will not automatically become a driver. Please make sure to " _
                     & "make '" & driverSheetName & "' a driver if necessary."
         Else
@@ -1026,7 +1074,7 @@ Public Sub MakeArmDependent()
         End If
         
         'cals back to auto; change button state
-        UpdateShapeText ActiveSheet, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
+        Utilities.UpdateShapeText ActiveSheet, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
         Utilities.TurnOnBackground
         
     Else
@@ -1034,16 +1082,23 @@ Public Sub MakeArmDependent()
         MsgBox "You chose No. The macro is stopped."
     End If
     
+    Utilities.WakeUpSpecificButtons
+    Utilities.SetAutoSave True, wasAutoSaveOn
+    
 End Sub
 
-Sub ShowBudgetAnalysisRecon()
-'arm_template button
+Public Sub ShowBudgetAnalysisRecon(Optional isCalledByCheckAndRunButtonSub As Boolean)
+' arm_template button
+' this sub calls to add/remove/add rows in the process and requires handling autosave
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
 '    If TypeName(Application.Caller) <> "String" Then
 '        MsgBox "This macro must be run by clicking an on-sheet button.", vbExclamation
 '        Exit Sub
 '    End If
+
+    Dim wasAutoSaveOn As Boolean
+    Utilities.SetAutoSave False, wasAutoSaveOn
 
     ' Hide Label column and row
     With ActiveSheet
@@ -1065,6 +1120,7 @@ Sub ShowBudgetAnalysisRecon()
         grid.row_sponsorTotals = 0 Or _
         grid.row_estimatedTotalCost = 0) Then Exit Sub
     
+    ' this answers whether there is a spill error in the 'check' cell
     isSpillError = mdlCheck.CheckForSpillError(ws.Cells(grid.row_checkCell, grid.column_onCoreProcedures))
     
     Dim btn As Shape
@@ -1090,9 +1146,15 @@ Sub ShowBudgetAnalysisRecon()
         End If
     End With
     
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
+    Utilities.SetAutoSave True, wasAutoSaveOn
+    
 End Sub
 
-Sub ShowTotalEffort()
+Public Sub ShowTotalEffort(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -1118,7 +1180,8 @@ Sub ShowTotalEffort()
     grid.MapSheet ws
     
     ' abandon the sub if the label(s) it requires are missing
-    If (grid.row_firstTotalEffort = 0 Or grid.row_lastTotalEffort = 0) Then Exit Sub
+    If (grid.row_firstTotalEffort = 0 Or _
+        grid.row_lastTotalEffort = 0) Then Exit Sub
     
     With ws
         If btn.TextFrame2.TextRange.Text = btnShowMsg_totalEffort Then
@@ -1139,9 +1202,13 @@ Sub ShowTotalEffort()
         End If
     End With
     
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
 End Sub
 
-Sub ShowScratchPad()
+Public Sub ShowScratchPad(Optional isCalledByCheckAndRunButtonSub As Boolean)
 'arm_template button
 
     ' Safeguard Application.Caller against being run from F5 or Alt+F8
@@ -1166,7 +1233,8 @@ Sub ShowScratchPad()
     grid.MapSheet ws
     
     ' abandon the sub if the label(s) it requires are missing
-    If (grid.row_scratchPadTop = 0 Or grid.row_scratchPadBottomPlus1 = 0) Then Exit Sub
+    If (grid.row_scratchPadTop = 0 Or _
+        grid.row_scratchPadBottomPlus1 = 0) Then Exit Sub
 
     With ws
         If btn.TextFrame2.TextRange.Text = btnShowMsg_scratchPad Then
@@ -1180,14 +1248,40 @@ Sub ShowScratchPad()
         End If
     End With
     
+    If Not isCalledByCheckAndRunButtonSub Then
+        Utilities.WakeUpSpecificButtons
+    End If
+    
 End Sub
 
 Public Sub UpdateCalendar()
 'this is Tool2
+
+    ' Hide Label column and row
+    With ActiveSheet
+        .Columns(1).Hidden = True
+        .Rows(1).Hidden = True
+    End With
+
+    Dim wasAutoSaveOn As Boolean
+    Utilities.SetAutoSave False, wasAutoSaveOn
+    
+    tool2_UpdateIntBdgtGridToOncore True
+
+    Utilities.SetAutoSave True, wasAutoSaveOn
+
 End Sub
 
 Public Sub ImportNewArm()
 'this will import a new arm
+
+    Dim wasAutoSaveOn As Boolean
+    Utilities.SetAutoSave False, wasAutoSaveOn
+    
+    
+
+    Utilities.SetAutoSave True, wasAutoSaveOn
+
 End Sub
 
 

@@ -89,7 +89,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '1. add and copy/paste lookup logic - CHARGEMASTER
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_chargemaster)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_chargemaster, _
@@ -102,7 +102,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '2. add and copy/paste lookup logic - COMMENTS
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_intrBdgtComments)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_intrBdgtComments, _
@@ -115,7 +115,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '3. add and copy/paste lookup logic - CPT CODE
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_cptCode)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_cptCode, _
@@ -128,7 +128,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '4. add and copy/paste lookup logic - PROCEDURE_ID/EAP
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_procedureId)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_procedureId, _
@@ -141,7 +141,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '5. add and copy/paste lookup logic - PI MINS
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_piEffort)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_piEffort, _
@@ -154,7 +154,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '6. add and copy/paste lookup logic - CRC MINS
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_crcEffort)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_crcEffort, _
@@ -167,7 +167,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '7. add and copy/paste lookup logic - NURSE MINS
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_nurseEffort)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_nurseEffort, _
@@ -180,7 +180,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '8. add and copy/paste lookup logic - SPONSOR RATE
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_sponsorRate)
 
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_onCoreProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_sponsorRate, _
@@ -193,7 +193,7 @@ Private Sub AddLookups(wsDriver As Worksheet, wsDependent As Worksheet)
         '9. add and copy/paste lookup logic - ONCORE PROCEDURES
         Set curRng = .Cells(dependentGrid.row_firstProcedure, dependentGrid.column_onCoreProcedures)
         
-        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.Name, _
+        curRng.Formula2 = mdlFormulas.BuildProcedureAnchorFormula(wsDriver.name, _
                                         dependentGrid.row_firstProcedure, dependentGrid.column_sponsorProcedures, _
                                         driverGrid.row_firstProcedure - 1, driverGrid.column_sponsorProcedures, driverGrid.row_lastProcedurePlus1, _
                                         driverGrid.column_onCoreProcedures, _
@@ -215,13 +215,13 @@ Private Sub AddDriverName(wsDriver As Worksheet, wsDependent As Worksheet)
     dependentGrid.MapSheet wsDependent
     
     msg = "Internal Budget: Protocol Required Procedures" & Chr(10) _
-            & "(to import: enter procedure name from '" & wsDriver.Name & "' sheet)"
+            & "(to import: enter procedure name from '" & wsDriver.name & "' sheet)"
     
     ' Find the position of the first line break (Chr(10))
     startPos = InStr(1, msg, Chr(10))
     
     With wsDependent.Cells(dependentGrid.row_driver, dependentGrid.column_onCoreProcedures)
-        .Value = msg
+        .value = msg
         .Font.Bold = True
         ' Unbold everything from the character right after Chr(10) to the end
         .Characters(Start:=startPos + 1).Font.Bold = False

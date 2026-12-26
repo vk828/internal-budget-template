@@ -30,7 +30,7 @@ Private Sub UserForm_Initialize()
     Set wbIntBdgt = ActiveWorkbook
         
     For Each ws In wbIntBdgt.Worksheets
-        wsName = ws.Name
+        wsName = ws.name
         
         If Left(LCase(wsName), 4) = "arm_" And LCase(wsName) <> "arm_template" Then
             Me.cboArms.AddItem wsName
@@ -49,7 +49,7 @@ Private Sub cboArms_Click()
 'sub that is called every time combobox selection is changed
 
     Dim targetSheet As String
-    targetSheet = cboArms.Value
+    targetSheet = cboArms.value
     If targetSheet <> "" Then
         wbIntBdgt.Activate
         Worksheets(targetSheet).Activate
@@ -61,14 +61,14 @@ End Sub
 Private Sub btnSubmit_Click()
 'sub that is called when 'Submit' button is clicked
 
-    selectedSheetName = cboArms.Value
-    Me.Hide   'hides the form and keeps it in the memory
+    selectedSheetName = cboArms.value
+    Me.hide   'hides the form and keeps it in the memory
 End Sub
 
 Private Sub btnExit_Click()
 'sub that is called when 'Exit' button is clicked
 
-    Me.Hide   'hides the form and keeps it in the memory
+    Me.hide   'hides the form and keeps it in the memory
     'Unload Me   'closes the form and clears memory
 End Sub
 
@@ -78,7 +78,7 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
 
     If CloseMode = vbFormControlMenu Then ' Detect click on the "X" button
         Cancel = True    ' Cancel the default close action
-        Me.Hide          ' Hide the form, just like btnExit_Click does
+        Me.hide          ' Hide the form, just like btnExit_Click does
         ' Unload Me     ' Use this instead if you want to completely close and free memory
     End If
 End Sub

@@ -23,7 +23,7 @@ Sub AddArmName(ws As Worksheet, armName As String)
     Dim grid As New clsGrid
     grid.MapSheet ws
     
-    ws.Cells(grid.row_armName, grid.column_onCoreProcedures).Value = armName
+    ws.Cells(grid.row_armName, grid.column_onCoreProcedures).value = armName
 
 End Sub
 
@@ -36,7 +36,7 @@ Sub UpdateArmNameDependentAndDriver(wsDriver As Worksheet, Optional armName As S
     
     ' If the name is already in the cell, get this name
     If armName = "default" Then
-        armName = wsDriver.Cells(grid.row_armName, grid.column_onCoreProcedures).Value
+        armName = wsDriver.Cells(grid.row_armName, grid.column_onCoreProcedures).value
         position = InStr(1, armName, Chr(10))
         
         If position > 0 Then armName = Left(armName, position - 1)
@@ -48,7 +48,7 @@ Sub UpdateArmNameDependentAndDriver(wsDriver As Worksheet, Optional armName As S
     position = InStr(1, msg, Chr(10))
     
     With wsDriver.Cells(grid.row_armName, grid.column_onCoreProcedures)
-        .Value = msg
+        .value = msg
         .Font.Bold = True
         .WrapText = False   'OCTA requested not to wraptext
         ' Unbold everything from the character right after Chr(10) to the end
@@ -62,6 +62,9 @@ Sub MakeSheetDriver(wsDriver As Worksheet)
     Dim grid As New clsGrid
     grid.MapSheet wsDriver
     Dim i As Integer
+
+    ' in case a user removes the 'first visit' column label
+    If grid.column_firstVisit = 0 Then grid.column_firstVisit = grid.column_budgetRate + 1
 
     Call UpdateArmNameDependentAndDriver(wsDriver)
 

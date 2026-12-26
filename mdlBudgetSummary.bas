@@ -28,7 +28,7 @@ Sub ResetMainTable(changedCellRng As Range)
 
     grid.MapSheet changedCellRng.Parent.Parent
     
-    originalFontColor = RGB(58, 56, 56)
+    originalFontColor = RGB(58, 56, 56) ' #3A3838
     actionFontColor = RGB(255, 0, 0)
     
     defaultDropdownValue = "Select"
@@ -52,21 +52,21 @@ Sub ResetMainTable(changedCellRng As Range)
         
         'reset 2nd and 3rd dropdowns if 1st dropdown is changed
         If Not Intersect(changedCellRng, grid.rng_dropdown1) Is Nothing Then
-            grid.rng_dropdown2.Value = defaultDropdownValue
-            grid.rng_dropdown3.Value = defaultDropdownValue
+            grid.rng_dropdown2.value = defaultDropdownValue
+            grid.rng_dropdown3.value = defaultDropdownValue
         End If
         
         'reset 3rd dropdown if 2nd dropdown is changed
         If Not Intersect(changedCellRng, grid.rng_dropdown2) Is Nothing Then
-            grid.rng_dropdown3.Value = defaultDropdownValue
+            grid.rng_dropdown3.value = defaultDropdownValue
         End If
         
         'reset font colors for all dropdowns
         For Each cell In targetCellsRng
-            If (cell.Value = defaultDropdownValue) Then
-                cell.Font.Color = actionFontColor
+            If (cell.value = defaultDropdownValue) Then
+                cell.Font.color = actionFontColor
             Else
-                cell.Font.Color = originalFontColor
+                cell.Font.color = originalFontColor
             End If
         Next cell
         
@@ -82,8 +82,7 @@ Sub SetupBudgetSummary(wkb_template As Workbook, _
                         ProtocolNo As String, _
                         ContractNo As String, _
                         CalendarVersion As String, _
-                        ShortTitle As String, _
-                        AccrualGoal As Integer)
+                        ShortTitle As String)
                         
     Call AddStudyInfo(wkb_template, _
                         Sponsor, _
@@ -91,8 +90,7 @@ Sub SetupBudgetSummary(wkb_template As Workbook, _
                         ProtocolNo, _
                         ContractNo, _
                         CalendarVersion, _
-                        ShortTitle, _
-                        AccrualGoal)
+                        ShortTitle)
                         
     Call AddArmSummary(wkb_template)
 
@@ -104,26 +102,26 @@ Private Sub AddStudyInfo(wkb_template As Workbook, _
                             ProtocolNo As String, _
                             ContractNo As String, _
                             CalendarVersion As String, _
-                            ShortTitle As String, _
-                            AccrualGoal As Integer)
+                            ShortTitle As String)
 
     Dim grid As New clsGridBudgetSummary
     grid.MapSheet wkb_template
     
-    grid.rng_sponsor.Value = Sponsor
-    grid.rng_pi.Value = PI
-    grid.rng_oncoreNumber.Value = ProtocolNo
-    grid.rng_pCaNumber.Value = ContractNo
+    grid.rng_sponsor.value = Sponsor
+    grid.rng_pi.value = PI
+    grid.rng_oncoreNumber.value = ProtocolNo
+    grid.rng_pCaNumber.value = ContractNo
+    
+    If InStr(CalendarVersion, "Budget Version") > 0 Then CalendarVersion = Trim(Left(CalendarVersion, InStr(CalendarVersion, "Budget Version") - 1))
     
     If ((Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1) > 0) Then
-        grid.rng_protocolVersion.Value = Right(CalendarVersion, Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1)
+        grid.rng_protocolVersion.value = Right(CalendarVersion, Len(CalendarVersion) - InStr(CalendarVersion, ")") - 1)
     Else
-        grid.rng_protocolVersion.Value = CalendarVersion
+        grid.rng_protocolVersion.value = CalendarVersion
     End If
     
-    grid.rng_shortTitle.Value = ShortTitle
-    'grid.rng_accrualGoal = AccrualGoal             'this number from the billing grid is for the entire study; we can't use it
-    grid.rng_startDate.Value = DateSerial(Year(Date), Month(Date) + 2, 1)
+    grid.rng_shortTitle.value = ShortTitle
+    grid.rng_startDate.value = DateSerial(Year(Date), Month(Date) + 2, 1)
 End Sub
 
 Private Sub AddArmSummary(wkb As Workbook)
@@ -137,7 +135,7 @@ Private Sub AddArmCost(wkb As Workbook)
 
     Dim wsSummary As Worksheet
     Dim wsArm As Worksheet
-    Dim armNameRng As String
+    Dim armNameRng As Range
     
     Dim gridSummary As New clsGridBudgetSummary
     Dim gridArm As New clsGrid
@@ -155,17 +153,17 @@ Private Sub AddArmCost(wkb As Workbook)
     i = 0
     
     For Each wsArm In wkb.Worksheets
-        If LCase(Left(wsArm.Name, 4)) = "arm_" And Not LCase(Left(wsArm.Name, 12)) = "arm_template" Then
+        If LCase(Left(wsArm.name, 4)) = "arm_" And Not LCase(Left(wsArm.name, 12)) = "arm_template" Then
             gridArm.MapSheet wsArm
             gridSummary.MapSheet wkb
             i = i + 1
             If i = 1 Then
-                currRow = gridSummary.row_firstCost
+                currRow = gridSummary.row_firstCost + 1
             Else
                 With wsSummary
                     With .Rows(gridSummary.row_costTemplate)
                         .Copy
-                        .Insert shift:=xlDown
+                        .Insert Shift:=xlDown
                         ' Clear the clipboard march ants line
                         Application.CutCopyMode = False
                     End With
@@ -179,8 +177,8 @@ Private Sub AddArmCost(wkb As Workbook)
             
             
             With gridArm.ws
-                armNameRng = .Cells(gridArm.row_armName, gridArm.column_onCoreProcedures).Address(external:=True)
-                wsSummary.Cells(currRow, gridSummary.column_armName).Formula2 = "=LEFT(" & armNameRng & ",FIND(CHAR(10)," & armNameRng & ")-1)"
+                Set armNameRng = .Cells(gridArm.row_armName, gridArm.column_onCoreProcedures)
+                wsSummary.Cells(currRow, gridSummary.column_armName).Formula2 = mdlFormulas.BuildBdgtSummArmNameFormula(armNameRng)
                 wsSummary.Cells(currRow, gridSummary.column_totalCost).Formula2 = "=" & .Cells(gridArm.row_sponsorTotals, gridArm.column_horizontalTotals).Address(external:=True)
             End With
         End If
@@ -198,7 +196,7 @@ Private Sub AddArmEffort(wkb As Workbook)
     Dim wsSummary As Worksheet
     Dim wsArm As Worksheet
     Dim wsSalaries As Worksheet
-    Dim armNameRng As String
+    Dim armNameRng As Range
     
     Dim gridSummary As New clsGridBudgetSummary
     Dim gridArm As New clsGrid
@@ -242,17 +240,17 @@ Private Sub AddArmEffort(wkb As Workbook)
     
     i = 0
     For Each wsArm In wkb.Worksheets
-        If LCase(Left(wsArm.Name, 4)) = "arm_" And Not LCase(Left(wsArm.Name, 12)) = "arm_template" Then
+        If LCase(Left(wsArm.name, 4)) = "arm_" And Not LCase(Left(wsArm.name, 12)) = "arm_template" Then
             gridArm.MapSheet wsArm
             gridSummary.MapSheet wkb
             i = i + 1
             If i = 1 Then
-                currRow = gridSummary.row_firstEffort
+                currRow = gridSummary.row_firstEffort + 1
             Else
                 With wsSummary
                     With .Rows(gridSummary.row_effortTemplate).Resize(9)
                         .Copy
-                        .Insert shift:=xlDown
+                        .Insert Shift:=xlDown
                         ' Clear the clipboard march ants line
                         Application.CutCopyMode = False
                     End With
@@ -267,8 +265,8 @@ Private Sub AddArmEffort(wkb As Workbook)
             durationRng = wsSummary.Cells(currRow, gridSummary.column_effort).Offset(0, -1).Address(external:=True)
             
             With gridArm.ws
-                armNameRng = .Cells(gridArm.row_armName, gridArm.column_onCoreProcedures).Address(external:=True)
-                wsSummary.Cells(currRow, gridSummary.column_armName).Formula2 = "=LEFT(" & armNameRng & ",FIND(CHAR(10)," & armNameRng & ")-1)"
+                Set armNameRng = .Cells(gridArm.row_armName, gridArm.column_onCoreProcedures)
+                wsSummary.Cells(currRow, gridSummary.column_armName).Formula2 = mdlFormulas.BuildBdgtSummArmNameFormula(armNameRng)
                                          
                 wsSummary.Cells(currRow + 0, gridSummary.column_effort).Formula2 = "=" & _
                         .Cells(gridArm.row_firstTotalEffort + 0, gridArm.column_horizontalTotals).Address(external:=True) & _
@@ -312,94 +310,20 @@ Private Sub AddArmEffort(wkb As Workbook)
     
     gridSummary.MapSheet wkb
     
-    'hide template row
+    ' hide template rows
     wsSummary.Rows(gridSummary.row_effortTemplate).Resize(9).Hidden = True
 
-    Call HideTitles(gridSummary.row_firstEffort, i, gridSummary.ws)
+    ' hide rows that are disabled on Salary Calculations sheet
+    For i = 0 To 8
+        If mdlSalaryCalcs.IsTitleEnabled(wkb, i) = False Then
+            mdlSalaryCalcs.HideTitleOnBudgetSummary wkb, i, True
+        End If
+    Next i
 
-End Sub
-
-Private Sub HideTitles(firstRow As Integer, blocks As Integer, ws As Worksheet)
     
-    Dim i As Integer
-    Dim j As Integer
-
-    With ws
-        For i = 0 To 8
-            If mdlSalaryCalcs.IsTitleEnabled(ws.Parent, i) = False Then
-                For j = 0 To blocks - 1
-                    .Rows(firstRow + i + j * 9).Hidden = True
-                Next j
-            End If
-        Next i
-    End With
 End Sub
 
-''====================================
-'
-''this function writes BUDGET summary of an arm to a table on a destination sheet
-'Private Sub ArmBudgetSummary(wkb_template As Workbook, _
-'                            SummarySheet As String)
-'
-'    Dim destination_first_column                    As Integer
-'    Dim destination_number_of_participants_column   As Integer
-'    Dim CurrentArmRow                               As Integer
-'    Dim i                                           As Integer
-'    Dim DepartmentFee                               As Integer
-'    Dim IndirectRate                                As Integer
-'    Dim RowsBetweenTotalandFTECalcs                 As Integer
-'
-'    Dim PITrialHours                                As String
-'    Dim CRCTrialHours                               As String
-'
-'    Dim FirstArm                                    As Boolean
-'
-'    Dim armGrid                                     As New clsGrid
-'
-'    With wkb_template
-'
-'        FirstArm = True
-'        DepartmentFee = Application.WorksheetFunction.IfNa(.Sheets(SummarySheet).Range("$E$14").Value, 0)
-'        IndirectRate = Application.WorksheetFunction.IfNa(.Sheets(SummarySheet).Range("$E$11").Value, 0)
-'        CurrentArmRow = 30                              'Hard coded frist row with arm info, consider replacing
-'        RowsBetweenTotalandFTECalcs = 9
-'
-'        For i = 1 To .Sheets.Count
-'            If Left(.Sheets(i).Name, 4) = "Arm_" And .Sheets(i).Name <> "Arm_Template" Then
-'
-'                armGrid.MapSheet .Sheets(i)
-'                If FirstArm = False Then                'Insert a new arm row if this is not the First Arm
-'                    .Sheets(SummarySheet).Rows(CurrentArmRow - 1).Copy
-'                    .Sheets(SummarySheet).Rows(CurrentArmRow).Insert Shift:=xlDown
-'                    .Sheets(SummarySheet).Rows(CurrentArmRow + RowsBetweenTotalandFTECalcs - 1).Copy
-'                    .Sheets(SummarySheet).Rows(CurrentArmRow + RowsBetweenTotalandFTECalcs).Insert Shift:=xlDown
-'                End If
-'                'Arm Summary
-'                .Sheets(SummarySheet).Cells(CurrentArmRow, 2).Value = .Sheets(i).Name
-'                '"=concat(" & Chr(34) & Right(arm_sheet_name, Len(arm_sheet_name) - 15) & Chr(34) & "," & Chr(34) & " - " & Chr(34) & ", " _
-'                                                                            & wkb.Sheets(arm_sheet_name).Cells(arm_name_row, arm_name_col).Address(external:=True) & ")
-'                .Sheets(SummarySheet).Cells(CurrentArmRow, 3).Formula = "=" & .Sheets(i).Cells(armGrid.row_intrBdgtTotals, armGrid.column_horizontalTotals).Address(external:=True)
-'
-'                'FTE Calc
-'                .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 2).Value = .Sheets(i).Name
-'
-'                PITrialHours = .Sheets(i).Cells(armGrid.row_firstTotalEffort, armGrid.column_horizontalTotals).Address(True, True, xlA1, True)
-'                .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 3).Formula = "=(" & PITrialHours & " * (12/$i$20)) / 2088"
-'
-'                CRCTrialHours = .Sheets(i).Cells(armGrid.row_firstTotalEffort + 1, armGrid.column_horizontalTotals).Address(True, True, xlA1, True)
-'                .Sheets(SummarySheet).Cells(CurrentArmRow + RowsBetweenTotalandFTECalcs, 4).Formula = "=(" & CRCTrialHours & " * (12/$i$20)) / 2088"
-'
-'                CurrentArmRow = CurrentArmRow + 1
-'                RowsBetweenTotalandFTECalcs = RowsBetweenTotalandFTECalcs + 1
-'                FirstArm = False
-'
-'            End If
-'        Next
-'
-'    End With
-'
-'End Sub
-'
+
 'this function writes BUDGET summary of an arm to a table on a destination sheet
 Private Sub get_arm_budget_summary(wkb As Workbook, _
                                     destination_sheet_name As String, _
@@ -431,19 +355,19 @@ Private Sub get_arm_budget_summary(wkb As Workbook, _
         .Cells(destination_sheet_cur_row, destination_first_column + 2).formula = "=" & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 1, source_grand_arm_totals_column).Address(external:=True)
         
         .Cells(destination_sheet_cur_row, destination_first_column + 3).formula = "=" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 1).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
+                                                                & Cells(destination_sheet_cur_row, destination_first_column + 1).Address(RowAbsolute:=False, columnabsolute:=False) _
                                                                 & "+" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 2).Address(RowAbsolute:=False, ColumnAbsolute:=False)
+                                                                & Cells(destination_sheet_cur_row, destination_first_column + 2).Address(RowAbsolute:=False, columnabsolute:=False)
         
         .Cells(destination_sheet_cur_row, destination_first_column + 4).formula = "=" & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 3, source_grand_arm_totals_column).Address(external:=True)
         .Cells(destination_sheet_cur_row, destination_first_column + 5).formula = "=" & wkb.Sheets(arm_sheet_name).Cells(source_totals_first_row + 4, source_grand_arm_totals_column).Address(external:=True)
         
         .Cells(destination_sheet_cur_row, destination_first_column + 6).formula = "=" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 3).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
+                                                                & Cells(destination_sheet_cur_row, destination_first_column + 3).Address(RowAbsolute:=False, columnabsolute:=False) _
                                                                 & "+" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 4).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
+                                                                & Cells(destination_sheet_cur_row, destination_first_column + 4).Address(RowAbsolute:=False, columnabsolute:=False) _
                                                                 & "+" _
-                                                                & Cells(destination_sheet_cur_row, destination_first_column + 5).Address(RowAbsolute:=False, ColumnAbsolute:=False)
+                                                                & Cells(destination_sheet_cur_row, destination_first_column + 5).Address(RowAbsolute:=False, columnabsolute:=False)
             
         'pull BCH OAK costs from arm
         .Cells(destination_sheet_cur_row, destination_first_column + 14).formula = "=" _
@@ -462,8 +386,8 @@ Private Sub get_arm_budget_summary(wkb As Workbook, _
                                                                 & " * " & destination_number_of_participants_cell
                                                                 
         .Cells(destination_sheet_cur_row, destination_first_column + 17).formula = "=" _
-                                                                & "sum(" & Cells(destination_sheet_cur_row, destination_first_column + 14).Address(RowAbsolute:=False, ColumnAbsolute:=False) _
-                                                                & ":" & Cells(destination_sheet_cur_row, destination_first_column + 16).Address(RowAbsolute:=False, ColumnAbsolute:=False) & ")"
+                                                                & "sum(" & Cells(destination_sheet_cur_row, destination_first_column + 14).Address(RowAbsolute:=False, columnabsolute:=False) _
+                                                                & ":" & Cells(destination_sheet_cur_row, destination_first_column + 16).Address(RowAbsolute:=False, columnabsolute:=False) & ")"
 
     End With
 End Sub
@@ -483,7 +407,7 @@ Private Sub get_arm_effort_summary(wkb As Workbook, _
     With wkb.Worksheets(destination_sheet_name)
     
         'add arm name
-        .Cells(destination_sheet_cur_row, 2).formula = "=" & Cells(arm_name_row, 2).Address(RowAbsolute:=True, ColumnAbsolute:=True)
+        .Cells(destination_sheet_cur_row, 2).formula = "=" & Cells(arm_name_row, 2).Address(RowAbsolute:=True, columnabsolute:=True)
                 
         'add roles and rates
         '=CONCAT("Total PI Effort, hours | ", DOLLAR('Arm_Template'!$AJ$22),"/hr")
@@ -496,51 +420,51 @@ Private Sub get_arm_effort_summary(wkb As Workbook, _
         '=CONCAT("Total Post Award Effort, hours | ", DOLLAR('Arm_Template'!$AJ$27),"/hr")
         
         .Cells(destination_sheet_cur_row + 1, 2).formula = "=CONCAT(" & Chr(34) & "Total PI Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
         
         .Cells(destination_sheet_cur_row + 2, 2).formula = "=CONCAT(" & Chr(34) & "Total CRC Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
         
         .Cells(destination_sheet_cur_row + 3, 2).formula = "=CONCAT(" & Chr(34) & "of Total CRC Effort Directly Budgeted, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
         
         .Cells(destination_sheet_cur_row + 4, 2).formula = "=CONCAT(" & Chr(34) & "of Total CRC Effort Indirectly Budgeted (Budget Surplus/Deficit), hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row + 1, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
 
         .Cells(destination_sheet_cur_row + 5, 2).formula = "=CONCAT(" & Chr(34) & "Total NP/Research Nurse Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 2, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row + 2, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
 
         .Cells(destination_sheet_cur_row + 6, 2).formula = "=CONCAT(" & Chr(34) & "Total PPM Effort, hours, | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 3, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row + 3, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
 
         .Cells(destination_sheet_cur_row + 7, 2).formula = "=CONCAT(" & Chr(34) & "Total Lead CRC Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 4, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row + 4, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
 
         .Cells(destination_sheet_cur_row + 8, 2).formula = "=CONCAT(" & Chr(34) & "Total Post Award Effort, hours | " & Chr(34) & ", DOLLAR('" & arm_sheet_name & "'!" _
-            & Cells(first_inflated_rate_row + 5, inflated_rate_col).Address(RowAbsolute:=True, ColumnAbsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
+            & Cells(first_inflated_rate_row + 5, inflated_rate_col).Address(RowAbsolute:=True, columnabsolute:=False) & ")," & Chr(34) & "/hr" & Chr(34) & ")"
 
         
         'pull Study Team's effort from arm sheet - effort per arm per patient
-        .Cells(destination_sheet_cur_row + 1, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 2, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 1, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 3, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 2, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 4, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 3, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 5, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 4, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 6, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 5, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 7, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 6, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
-        .Cells(destination_sheet_cur_row + 8, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 7, arm_first_total_effort_col).Address(RowAbsolute:=True, ColumnAbsolute:=False)
+        .Cells(destination_sheet_cur_row + 1, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
+        .Cells(destination_sheet_cur_row + 2, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 1, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
+        .Cells(destination_sheet_cur_row + 3, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 2, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
+        .Cells(destination_sheet_cur_row + 4, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 3, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
+        .Cells(destination_sheet_cur_row + 5, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 4, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
+        .Cells(destination_sheet_cur_row + 6, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 5, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
+        .Cells(destination_sheet_cur_row + 7, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 6, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
+        .Cells(destination_sheet_cur_row + 8, 3).formula = "='" & arm_sheet_name & "'!" & Cells(arm_first_total_effort_row + 7, arm_first_total_effort_col).Address(RowAbsolute:=True, columnabsolute:=False)
         
         'link number of patients for arm to number of patients listed in the "per arm budget summary" section
-        .Cells(destination_sheet_cur_row + 1, 4).formula = "=" & Cells(arm_name_row, 9).Address(RowAbsolute:=True, ColumnAbsolute:=True)
+        .Cells(destination_sheet_cur_row + 1, 4).formula = "=" & Cells(arm_name_row, 9).Address(RowAbsolute:=True, columnabsolute:=True)
         
         'calculate total Study Team's effort for arm - effort per arm for all patients
-        .Cells(destination_sheet_cur_row + 1, 5).formula = "=" & Cells(destination_sheet_cur_row + 1, 4).Address & "*" & Cells(destination_sheet_cur_row + 1, 3).Address(RowAbsolute:=False, ColumnAbsolute:=False)
+        .Cells(destination_sheet_cur_row + 1, 5).formula = "=" & Cells(destination_sheet_cur_row + 1, 4).Address & "*" & Cells(destination_sheet_cur_row + 1, 3).Address(RowAbsolute:=False, columnabsolute:=False)
         .Cells(destination_sheet_cur_row + 1, 5).Copy
         .Range(.Cells(destination_sheet_cur_row + 2, 5), .Cells(destination_sheet_cur_row + 8, 5)).PasteSpecial xlPasteFormulas
         Application.CutCopyMode = False 'Clears Excel Cut/Copy
 
         'calculate total Study Team's effort for arm - effort per arm for all patients
-        .Cells(destination_sheet_cur_row + 1, 8).formula = "=" & Cells(destination_sheet_cur_row + 1, 7).Address & "*" & Cells(destination_sheet_cur_row + 1, 6).Address(RowAbsolute:=False, ColumnAbsolute:=False)
+        .Cells(destination_sheet_cur_row + 1, 8).formula = "=" & Cells(destination_sheet_cur_row + 1, 7).Address & "*" & Cells(destination_sheet_cur_row + 1, 6).Address(RowAbsolute:=False, columnabsolute:=False)
         .Cells(destination_sheet_cur_row + 1, 8).Copy
         .Range(.Cells(destination_sheet_cur_row + 2, 8), .Cells(destination_sheet_cur_row + 8, 8)).PasteSpecial xlPasteFormulas
         Application.CutCopyMode = False 'Clears Excel Cut/Copy

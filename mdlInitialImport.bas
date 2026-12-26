@@ -19,20 +19,12 @@ Dim CalendarVersion         As String
 Dim Sponsor                 As String
 Dim ContractNo              As String
 Dim ShortTitle              As String
-Dim AccrualGoal             As Integer
 Dim armName                 As String
 
-Public Const invAdminName As String = "INV_Admin"
-Public Const invProceduresName As String = "INV_Procedures"
-Public Const salaryCalcsName As String = "Salary Calculations"
-Public Const budgetSummaryName As String = "Budget Summary"
-Public Const bundledRatesName As String = "Bundled Rates"
-Public Const armTemplateName As String = "Arm_Template"
-Public Const startName As String = "Start"
-Public Const backendName As String = "Backend"
-
 Private Sub Button1_Click()
+
     InitialImport
+    
 End Sub
 
 Function Budget_macro_Select_File_Or_Files_Mac()
@@ -71,10 +63,11 @@ Function Budget_macro_Select_File_Or_Files_Mac()
    
 End Function
 
-
-
 Sub InitialImport()
 'main routine to import billing grid
+    
+    Dim wasAutoSaveOn As Boolean
+    wasAutoSaveOn = True 'if the file is stored on OneDrive or Sharepoint, this will force to turn autosave on after the macro runs
     
     Dim billingGrid_lastRowWithChildRows As Integer
     Dim billingGrid_lastRowAfterChildRowsRemoved As Integer
@@ -138,7 +131,7 @@ Sub InitialImport()
     
     Set wkb_billing_grid = ActiveWorkbook
     
-    sheetInsertionPlaceIndex = wkb_template.Sheets(invProceduresName).Index
+    sheetInsertionPlaceIndex = wkb_template.Sheets(invProceduresName).index
     
     Call get_protocol_info(wkb_billing_grid)
     
@@ -147,14 +140,14 @@ Sub InitialImport()
     For i = 1 To Sheets.Count
         wkb_billing_grid.Sheets(i).Activate
         Set cur_sheet = ActiveWorkbook.Worksheets(i)
-        If Not cur_sheet.Name Like "CA_generat*" _
-        And Not cur_sheet.Name Like "Protocol Information" _
-        And Not cur_sheet.Name Like "Billing Designation Legend" _
-        And Not cur_sheet.Name Like "Footnote Legend" _
-        And Not cur_sheet.Name Like "QCT Checklist" Then
+        If Not cur_sheet.name Like "CA_generat*" _
+        And Not cur_sheet.name Like "Protocol Information" _
+        And Not cur_sheet.name Like "Billing Designation Legend" _
+        And Not cur_sheet.name Like "Footnote Legend" _
+        And Not cur_sheet.name Like "QCT Checklist" Then
             j = j + 1
           
-            armName = cur_sheet.Name
+            armName = cur_sheet.name
             armName = Replace(armName, " ", "_")
             
             'shortening the name may cause errors
@@ -173,7 +166,7 @@ Sub InitialImport()
                 billingGrid_firstArmSheetNumber = i
                 
                 'insert columns for copying event codes then CPT codes
-                Sheets(i).Columns("B:C").Insert shift:=xlToRight
+                Sheets(i).Columns("B:C").Insert Shift:=xlToRight
                 billingGrid_lastRowWithChildRows = Utilities.FindLastRow(Sheets(i).Columns(1))
     
                 'Extracting Event Code (88------) from Child rows of Procedures
@@ -193,11 +186,14 @@ Sub InitialImport()
                 Range("B5:B" & billingGrid_lastRowWithChildRows).Select
                 With Selection
                     Selection.NumberFormat = "General"
-                    .Value = .Value
+                    .value = .value
                 End With
 
                 'Delete Child Rows
                 Call delete_child_rows(Sheets(i), 5, billingGrid_lastRowWithChildRows)
+                
+                'Delete '(INV)' rows
+                Call delete_inv_rows(Sheets(i), 5, Utilities.FindLastRow(Sheets(i).Columns(1)))
                 
                 'Lookup CPT Code from Event Code in Common Procedures sheet of Template
                 Sheets(i).Select
@@ -207,7 +203,7 @@ Sub InitialImport()
                 numberOfProcedures = billingGrid_lastRowAfterChildRowsRemoved - 4
                 
                 For r2 = 5 To billingGrid_lastRowAfterChildRowsRemoved
-                    Range("C" & r2).Value = Application.IfError(Application. _
+                    Range("C" & r2).value = Application.IfError(Application. _
                     VLookup(Sheets(i).Range("B" & r2), wkb_template.Sheets("Common Procedures").Range("G:L"), 3, False), "")
                 Next
                 
@@ -224,11 +220,14 @@ Sub InitialImport()
             Else
                 
                 'insert a column to match the structure of the first arm
-                Sheets(i).Columns("B:B").Insert shift:=xlToRight
+                Sheets(i).Columns("B:B").Insert Shift:=xlToRight
                 billingGrid_lastRowWithChildRows = Utilities.FindLastRow(Sheets(i).Columns(1))
                                 
                 'Delete Child Rows
                 Call delete_child_rows(Sheets(i), 5, billingGrid_lastRowWithChildRows)
+                
+                'Delete '(INV)' rows
+                Call delete_inv_rows(Sheets(i), 5, Utilities.FindLastRow(Sheets(i).Columns(1)))
                                 
                 With Sheets(i)
                     billingGrid_lastRowAfterChildRowsRemoved = Utilities.FindLastRow(.Columns(1))
@@ -247,7 +246,7 @@ Sub InitialImport()
                 
             End If
             
-            numberOfVisits = billingGrid_lastColumn - 4
+            numberOfVisits = billingGrid_lastColumn - 3
                                     
             'Add Budget Details sheet to the template
             wkb_template.Activate
@@ -255,8 +254,8 @@ Sub InitialImport()
             ActiveSheet.Copy after:=Worksheets(sheetInsertionPlaceIndex + j - 1)
             
             Set ws_currBudgetDetails = ActiveSheet
-            ws_currBudgetDetails.Name = Left("Arm_" & armName, 31)
-            Sname = ws_currBudgetDetails.Name
+            ws_currBudgetDetails.name = Left("Arm_" & armName, 31)
+            Sname = ws_currBudgetDetails.name
             
             'map grid
             currSheetGrid.MapSheet ws_currBudgetDetails
@@ -277,7 +276,7 @@ Sub InitialImport()
             Cells(currSheetGrid.row_firstProcedure, 1).Activate
 
             ActiveCell.EntireRow.Copy
-            Range(ActiveCell.Offset(1, 0), ActiveCell.Offset((numberOfProcedures - 1), 0)).EntireRow.Insert shift:=xlDown
+            Range(ActiveCell.Offset(1, 0), ActiveCell.Offset((numberOfProcedures - 1), 0)).EntireRow.Insert Shift:=xlDown
             'clear labels in the first column except 'first procedure' and 'last procedure'
             Range(ActiveCell.Offset(1, 0), ActiveCell.Offset((numberOfProcedures - 1), 0)).Clear
             
@@ -286,9 +285,8 @@ Sub InitialImport()
             'insert columns
             ActiveCell.entireColumn.Copy
             
-            If numberOfVisits > 0 Then
-                Range(ActiveCell, ActiveCell.Offset(0, (numberOfVisits - 1))).entireColumn.Insert shift:=xlToRight
-            
+            If numberOfVisits > 1 Then
+                Range(ActiveCell, ActiveCell.Offset(0, numberOfVisits - 2)).entireColumn.Insert Shift:=xlToRight
             End If
             
             'after rows and columns were inserted, update mapping
@@ -345,10 +343,13 @@ Sub InitialImport()
             
             wkb_template.Sheets(Sname).Activate
         
-            'the following step adds headers to the effort section above the main table
+            'the following step adds visit headers
             Cells(currSheetGrid.row_oncoreSegments, currSheetGrid.column_firstVisit).Select
             Selection.PasteSpecial Paste:=xlPasteValues, Operation:=xlNone, SkipBlanks:=False, Transpose:=False
             Application.CutCopyMode = False 'Clears Excel Cut/Copy
+            
+            'add fill color to headers for visits imported from oncore
+            Selection.Resize(2, numberOfVisits).Interior.color = RGB(242, 242, 242)
                             
             Set scheduleSourceRange = wkb_billing_grid.Sheets(i).Range("C5:" & ColumnLetter & billingGrid_lastRowAfterChildRowsRemoved)
             Set scheduleTargetRange = wkb_template.Worksheets(Sname).Cells(currSheetGrid.row_firstProcedure, currSheetGrid.column_firstVisit)
@@ -390,8 +391,7 @@ Sub InitialImport()
                                                 ProtocolNo, _
                                                 ContractNo, _
                                                 CalendarVersion, _
-                                                ShortTitle, _
-                                                AccrualGoal)
+                                                ShortTitle)
     
     Application.ScreenUpdating = True
     Application.StatusBar = "Import in progress... finishing"
@@ -414,6 +414,7 @@ Sub InitialImport()
 CleanExit:
     ' 2. Restoration Stage: Safely bring back default settings
     Utilities.TurnOnBackground
+    Utilities.SetAutoSave True, wasAutoSaveOn
     
     Application.StatusBar = False
     Exit Sub
@@ -560,15 +561,15 @@ Private Sub schedule_transfer(source_range As Range, target_range As Range)
             
                 With .Offset(m - 1, n - 1)
                     If IsEmpty(myArray_color(m, n)) Then                                'modifications for for blank cells
-                        .Interior.Color = non_blank_fill_color
+                        .Interior.color = non_blank_fill_color
                     ElseIf myArray_color(m, n) = not_important_cell Then                'modifications for cells that are not important
-                        .Font.Color = not_important_cell_font_color
-                        .Interior.Color = non_blank_fill_color
+                        .Font.color = not_important_cell_font_color
+                        .Interior.color = non_blank_fill_color
                     ElseIf myArray_color(m, n) = important_cell Then                    'modifications for important cells
                         .Font.Bold = True
-                        .Interior.Color = non_blank_fill_color
+                        .Interior.color = non_blank_fill_color
                     Else                                                                'fill color for all other cells
-                        .Interior.Color = myArray_color(m, n)
+                        .Interior.color = myArray_color(m, n)
                     End If
                 End With
 
@@ -651,18 +652,18 @@ End Sub
 Private Sub get_protocol_info(wkb_billing_grid As Workbook)
     'set billing grid specific variables
     With wkb_billing_grid.Sheets("Protocol Information")
-        ProtocolNo = Right(.Range("B1").Value, Len(.Range("B1").Value) - 14)
-        PI = Right(.Range("B2").Value, Len(.Range("B2").Value) - 4)
-        CalendarVersion = Right(.Range("A4").Value, Len(.Range("A4").Value) - 18)
-        Sponsor = Right(.Range("C1").Value, Len(.Range("C1").Value) - 9)
-        ContractNo = Right(.Range("A1").Value, Len(.Range("A1").Value) - 14)
+        ProtocolNo = Right(.Range("B1").value, Len(.Range("B1").value) - 14)
+        PI = Right(.Range("B2").value, Len(.Range("B2").value) - 4)
+        CalendarVersion = Right(.Range("A4").value, Len(.Range("A4").value) - 18)
+        Sponsor = Right(.Range("C1").value, Len(.Range("C1").value) - 9)
+        ContractNo = Right(.Range("A1").value, Len(.Range("A1").value) - 14)
         
-        If Len(.Range("A3").Value) = 12 Then
+        If Len(.Range("A3").value) = 12 Then
             ShortTitle = ""
         Else
-            ShortTitle = Right(.Range("A3").Value, Len(.Range("A3").Value) - 13)
+            ShortTitle = Right(.Range("A3").value, Len(.Range("A3").value) - 13)
         End If
-        AccrualGoal = CInt(Right(.Range("a2").Value, Len(.Range("a2").Value) - 25))
+
     End With
 
 End Sub
@@ -675,7 +676,7 @@ Private Sub delete_child_rows(currSheet As Worksheet, firstRow As Integer, lastR
 
     With currSheet
         For R = firstRow To lastRow
-            Text = Trim(.Cells(R, 1).Value)
+            Text = Trim(.Cells(R, 1).value)
             If Left(Text, 1) = "-" Then
                 .Range("A" & R).EntireRow.Delete
                 R = R - 1
@@ -685,6 +686,23 @@ Private Sub delete_child_rows(currSheet As Worksheet, firstRow As Integer, lastR
 
 End Sub
 
+'this function deletes all rows that have (inv) in the first column
+Private Sub delete_inv_rows(currSheet As Worksheet, firstRow As Integer, lastRow As Integer)
+
+    Dim i       As Integer
+    Dim Text    As String
+
+    For i = lastRow To firstRow Step -1
+
+        With currSheet.Cells(i, 1)
+
+            If InStr(1, .Value2, "(inv)", vbTextCompare) > 0 Then
+                .EntireRow.Delete
+            End If
+        End With
+    Next i
+
+End Sub
 
 Private Sub add_segment_names_to_all_columns(segmentsRange As Range)
 'this function unmerges the cells and adds segment names to all empty cells
@@ -695,8 +713,8 @@ Private Sub add_segment_names_to_all_columns(segmentsRange As Range)
     segmentsRange.UnMerge
 
     For Each currCell In segmentsRange
-        If currCell.Value = "" Then
-            currCell.Value = prevCell.Value
+        If currCell.value = "" Then
+            currCell.value = prevCell.value
         End If
         Set prevCell = currCell
     Next

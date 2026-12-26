@@ -54,7 +54,7 @@ Sub ClearAndAddComment(target As Range)
     targetColumn = target.column
     Set sponsorRateRng = target.Parent.Cells(targetRow, grid.column_sponsorRate)
     If targetColumn <> grid.column_sponsorRate Then
-        If sponsorRateRng.Value = "" Then
+        If sponsorRateRng.value = "" Then
             Exit Sub
         ElseIf targetColumn < grid.column_firstEffort Or targetColumn > grid.column_costWoInflation Then
             Exit Sub
@@ -63,12 +63,12 @@ Sub ClearAndAddComment(target As Range)
         
     ' Check if a legacy or threaded comment already exists and delete it to avoid errors
     On Error Resume Next
-    If Not sponsorRateRng.Comment Is Nothing Then sponsorRateRng.Comment.Delete
+    If Not sponsorRateRng.comment Is Nothing Then sponsorRateRng.comment.Delete
     If Not sponsorRateRng.CommentThreaded Is Nothing Then sponsorRateRng.CommentThreaded.Delete
     On Error GoTo 0
     
     ' Apply the modern threaded comment if value <> ""
-    If sponsorRateRng.Value <> "" Then
+    If sponsorRateRng.value <> "" Then
         sponsorRateFormula = sponsorRateRng.Formula2
         
         ' Clear out any errors from previous lines before setting the trap
@@ -78,9 +78,9 @@ Sub ClearAndAddComment(target As Range)
         Application.EnableEvents = False
         Application.ScreenUpdating = False
         
-        sponsorRateRng.Value = ""
+        sponsorRateRng.value = ""
         sponsorRateRng.Rows.Calculate
-        budgetRate = sponsorRateRng.Parent.Cells(targetRow, grid.column_budgetRate).Value
+        budgetRate = sponsorRateRng.Parent.Cells(targetRow, grid.column_budgetRate).value
         sponsorRateRng.Formula2 = sponsorRateFormula
 
 CleanExit:

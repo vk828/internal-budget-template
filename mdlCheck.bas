@@ -14,6 +14,7 @@ Option Explicit
 Option Private Module
 
 Sub InsertRowsForCheckCell()
+' this sub makes sure there are exactly enough rows to show all rows populated by 'check' formula
 
     Dim grid As New clsGrid
     Dim ws As Worksheet
@@ -46,7 +47,7 @@ Sub InsertRowsForCheckCell()
         If availableRows > 1 Then targetCell.Offset(1, 0).Resize(availableRows - 1).EntireRow.Delete
         
         'insert rows
-        If requiredRows > 1 Then targetCell.Offset(1, 0).Resize(requiredRows - 1).EntireRow.Insert shift:=xlDown
+        If requiredRows > 1 Then targetCell.Offset(1, 0).Resize(requiredRows - 1).EntireRow.Insert Shift:=xlDown
 
         Utilities.TurnOnBackground
     End If
@@ -55,49 +56,63 @@ End Sub
 
 Private Function CountFormulaRows(ByVal targetCell As Range) As Integer
     Dim ws As Worksheet
-    Dim spillRange As Range
-    Dim emptyRows As Integer
+    Dim lo As ListObject
+    Dim emptyRows As Long
     
+    On Error GoTo CleanUp
     emptyRows = 500
     
-    ' if range is invalid, abandon the function
     If targetCell Is Nothing Then Exit Function
-    
-    ' pick the first cell of a range; probably not necessary
     Set targetCell = targetCell.Cells(1, 1)
-    
-    ' if this cell doesn't have a formula, abandon the function
     If Not targetCell.HasFormula Then Exit Function
     
     Set ws = targetCell.Worksheet
-        
     Utilities.TurnOffBackground
-
-    'add rows to enable spill
-    targetCell.Offset(1, 0).Resize(emptyRows).EntireRow.Insert shift:=xlDown
     
-    'calculate to force the formula to spill
-    ws.Calculate
+    ' 1. Clear standard worksheet filter if active
+    If ws.FilterMode Then
+        ws.ShowAllData
+    End If
     
-    ' Attempt to capture the intended spill range using the "#" operator
-    On Error Resume Next
-    Set spillRange = ws.Range(targetCell.Address & "#")
-    On Error GoTo 0
+    ' 2. Clear any Excel Table (ListObject) filters on the sheet if active
+    For Each lo In ws.ListObjects
+        If lo.ShowAutoFilter Then
+            If lo.AutoFilter.FilterMode Then
+                lo.AutoFilter.ShowAllData
+            End If
+        End If
+    Next lo
     
-    CountFormulaRows = spillRange.Rows.Count
+    ' 3. Add rows to enable spill
+    targetCell.Offset(1, 0).Resize(emptyRows).EntireRow.Insert Shift:=xlDown
     
-    'delete rows that were added earlier
+    ' 4. Force calculation so dynamic arrays spill
+    Application.Calculate
+    
+    ' 5. Read spill height safely
+    If targetCell.HasSpill Then
+        CountFormulaRows = targetCell.SpillingToRange.Rows.Count
+    ElseIf Not IsError(targetCell.value) Then
+        CountFormulaRows = 1
+    Else
+        CountFormulaRows = 0
+    End If
+    
+    ' 6. Delete the exact 500 temporary rows
     targetCell.Offset(1, 0).Resize(emptyRows).EntireRow.Delete
-    
+
+CleanUp:
+    If Err.Number <> 0 Then
+        Debug.Print "CountFormulaRows Error " & Err.Number & ": " & Err.Description
+    End If
     Utilities.TurnOnBackground
-    
 End Function
 
 Function CheckForSpillError(cell As Range) As Boolean
     ' Step 1: Ensure the cell actually contains an error to prevent a Type Mismatch crash
-    If IsError(cell.Value) Then
+    If IsError(cell.value) Then
         ' Step 2: Check if that error is specifically a #SPILL! error
-        If cell.Value = CVErr(xlErrSpill) Then
+        If cell.value = CVErr(xlErrSpill) Then
             CheckForSpillError = True
             Exit Function
         End If

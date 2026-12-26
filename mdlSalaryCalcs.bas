@@ -26,7 +26,7 @@ Private Sub HideEffortRows(titleNumber As Integer)
     ' loop through every worksheet in the active workbook
     For Each ws In ActiveWorkbook.Worksheets
         ' UCase makes the search case-insensitive
-        If UCase(ws.Name) Like "*" & UCase(keyword) & "*" Then
+        If UCase(ws.name) Like "*" & UCase(keyword) & "*" Then
             grid.MapSheet ws
             
             With ws
@@ -47,20 +47,42 @@ Private Sub HideEffortRows(titleNumber As Integer)
     End If
     
     ' hiding rows on Budget Summary
-    Dim gridBudgetSummary As New clsGridBudgetSummary
-    Dim blocks As Integer
+    HideTitleOnBudgetSummary ActiveWorkbook, titleNumber, True
     
-    gridBudgetSummary.MapSheet ActiveWorkbook
-    blocks = (gridBudgetSummary.row_effortTemplate - gridBudgetSummary.row_firstEffort) / 9
-    
-    Dim j As Integer
+End Sub
 
-    With ActiveWorkbook.Worksheets(budgetSummaryName)
-        For j = 0 To blocks - 1
-            .Rows(gridBudgetSummary.row_firstEffort + titleNumber + j * 9).Hidden = True
-        Next j
-    End With
+Sub HideTitleOnBudgetSummary(wkb As Workbook, titleNumber As Integer, hide As Boolean)
+' this sub hides/unhides titles that are disabled/enabled on 'Salary Calculations' sheet
+' the algorithm assumes that title names on all arms follow the title names on the template arm
+
+    Dim gridBudgetSummary As New clsGridBudgetSummary
     
+    Dim currRow As Integer
+    Dim targetTitleName As String, currTitleName As String
+    
+    gridBudgetSummary.MapSheet wkb
+    
+    'safety check
+    If (gridBudgetSummary.column_directCost = 0 Or _
+       gridBudgetSummary.row_effortTemplate = 0 Or _
+       gridBudgetSummary.row_firstEffort = 0) Then Exit Sub
+    
+    currRow = gridBudgetSummary.row_firstEffort + 1
+    
+    With wkb.Worksheets(budgetSummaryName)
+        targetTitleName = .Cells(gridBudgetSummary.row_effortTemplate + titleNumber, gridBudgetSummary.column_directCost)
+        
+        Do Until currRow >= gridBudgetSummary.row_effortTemplate
+            currTitleName = .Cells(currRow, gridBudgetSummary.column_directCost)
+            
+            If currTitleName = targetTitleName Then
+                .Rows(currRow).Hidden = hide
+            End If
+            
+            currRow = currRow + 1
+        Loop
+    End With
+
 End Sub
 
 Private Sub UnhideEffortRows(titleNumber As Integer)
@@ -77,7 +99,7 @@ Private Sub UnhideEffortRows(titleNumber As Integer)
     ' Loop through every worksheet in the active workbook
     For Each ws In ActiveWorkbook.Worksheets
         ' UCase makes the search case-insensitive
-        If UCase(ws.Name) Like "*" & UCase(keyword) & "*" Then
+        If UCase(ws.name) Like "*" & UCase(keyword) & "*" Then
         
             grid.MapSheet ws
         
@@ -156,20 +178,7 @@ Private Sub UnhideEffortRows(titleNumber As Integer)
     End If
     
     ' unhiding rows on Budget Summary
-    Dim gridBudgetSummary As New clsGridBudgetSummary
-    Dim blocks As Integer
-    
-    gridBudgetSummary.MapSheet ActiveWorkbook
-    blocks = (gridBudgetSummary.row_effortTemplate - gridBudgetSummary.row_firstEffort) / 9
-    
-    Dim j As Integer
-
-    With ActiveWorkbook.Worksheets(budgetSummaryName)
-        For j = 0 To blocks - 1
-            .Rows(gridBudgetSummary.row_firstEffort + titleNumber + j * 9).Hidden = False
-        Next j
-    End With
-
+    HideTitleOnBudgetSummary ActiveWorkbook, titleNumber, False
 End Sub
 
 Private Sub HideEffortColumns(titleNumber As Integer)
@@ -195,7 +204,7 @@ Private Sub HideEffortColumns(titleNumber As Integer)
         keyword = "Arm_"
         For Each ws In ActiveWorkbook.Worksheets
             ' UCase makes the search case-insensitive
-            If UCase(ws.Name) Like "*" & UCase(keyword) & "*" Then
+            If UCase(ws.name) Like "*" & UCase(keyword) & "*" Then
                 grid.MapSheet ws
                 
                 With ws
@@ -239,7 +248,7 @@ Private Sub UnhideEffortColumns(titleNumber As Integer)
         keyword = "Arm_"
         For Each ws In ActiveWorkbook.Worksheets
             ' UCase makes the search case-insensitive
-            If UCase(ws.Name) Like "*" & UCase(keyword) & "*" Then
+            If UCase(ws.name) Like "*" & UCase(keyword) & "*" Then
                 grid.MapSheet ws
                 
                 'unhide when shape either doesn't exists or exists and is in a certain state
@@ -329,7 +338,7 @@ Sub EnableTitle(ByVal target As Range)
         
         Application.ScreenUpdating = False
         
-        Select Case UCase(changedCell.Value)
+        Select Case UCase(changedCell.value)
             Case "YES"
                 
                 UnhideEffortRows titleNumber
@@ -343,9 +352,9 @@ Sub EnableTitle(ByVal target As Range)
                 ' 2. APPLY STANDARD COLORS: Black text, except rows 13-16 are Red
                 For Each cell In targetRange
                     If cell.row >= grid.row_firstRed And cell.row <= grid.row_lastRed Then
-                        cell.Font.Color = RGB(255, 0, 0)     ' Bright Red font
+                        cell.Font.color = RGB(255, 0, 0)     ' Bright Red font
                     Else
-                        cell.Font.Color = RGB(0, 0, 0)       ' Sharp Black font
+                        cell.Font.color = RGB(0, 0, 0)       ' Sharp Black font
                     End If
                 Next cell
                 
@@ -361,7 +370,7 @@ Sub EnableTitle(ByVal target As Range)
                 End With
                 
                 ' 2. GRAY OUT TEXT: Make all text a uniform light gray under the pattern
-                targetRange.Font.Color = RGB(160, 160, 160)
+                targetRange.Font.color = RGB(160, 160, 160)
         End Select
         
         Application.ScreenUpdating = True
@@ -381,7 +390,7 @@ Function IsTitleEnabled(wkb As Workbook, titleNumber As Integer) As Boolean
         
         'check that labels exist on a sheet, and if they do check if a title is enabled
         If grid.row_titleSelection > 0 And grid.column_firstTitle > 0 Then
-            If sh.Cells(grid.row_titleSelection, grid.column_firstTitle + titleNumber).Value = "Yes" Then
+            If sh.Cells(grid.row_titleSelection, grid.column_firstTitle + titleNumber).value = "Yes" Then
                 IsTitleEnabled = True
             End If
         End If
@@ -389,3 +398,5 @@ Function IsTitleEnabled(wkb As Workbook, titleNumber As Integer) As Boolean
     End If
 
 End Function
+
+

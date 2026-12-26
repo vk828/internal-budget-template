@@ -1,43 +1,37 @@
 ﻿Option Explicit
 
-Public deactivatedSheet As Sheets
-
 Private Sub Workbook_Open()
-    
+
     AutoSaveOff
     GridlinesOff
-    UpdateEventsButton  'events are enabled every time excel opens
-    InitializeConstants
+    UpddateEventsButtonCaption  'events are enabled every time excel opens
+    mdlConstants.InitializeConstants
     
 End Sub
 
-Private Sub UpdateEventsButton()
-    Application.DisplayAlerts = False
-    
-    If Application.EnableEvents = True Then
-        UpdateShapeText ActiveWorkbook.Sheets(backendName), btnName_btnEvents, btnOffMsg_btnEvents
-    Else
-        UpdateShapeText ActiveWorkbook.Sheets(backendName), btnName_btnEvents, btnOnMsg_btnEvents
-    End If
-    
-    Application.DisplayAlerts = True
+Private Sub UpddateEventsButtonCaption()
+' workbook_open won't run unless Application.EventsEnabled is True
+' it might be False if another file is open and set it to False
+' otherwise, Application.EventsEnabled is True on file opening
+' need to update the button caption to make sure it shows the correct state
 
+    Utilities.UpdateShapeText ThisWorkbook.Sheets(backendName), btnName_btnEvents, btnOffMsg_btnEvents
 End Sub
 
 Private Sub AutoSaveOff()
-'this subroutine will turn off AutoSave automatically each time the workbook is opened.
-    On Error Resume Next
-    If Val(Application.Version) > 15 Then
-        If ActiveWorkbook.AutoSaveOn Then ActiveWorkbook.AutoSaveOn = False
+' this subroutine turns off AutoSave if this is a template file
+    If ThisWorkbook.name Like mdlConstants.templateFileName Then
+        On Error Resume Next
+        If Val(Application.Version) > 15 Then
+            If ActiveWorkbook.AutoSaveOn Then ActiveWorkbook.AutoSaveOn = False
+        End If
     End If
 End Sub
 
 Private Sub GridlinesOff()
     Dim ws As Worksheet
     
-    ' Turn off screen flickering while fixing the sheets
-    Application.ScreenUpdating = False
-    Application.EnableEvents = False
+    Utilities.TurnOffBackground
     
     ' Loop through every sheet in the file and force gridlines off
     For Each ws In ThisWorkbook.Worksheets
@@ -49,22 +43,23 @@ Private Sub GridlinesOff()
     
     ' Return to the very first sheet cleanly
     ThisWorkbook.Worksheets(1).Activate
-    Application.EnableEvents = True
-    Application.ScreenUpdating = True
+    
+    Utilities.TurnOnBackground
+
 End Sub
 
 ''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
 ' Two subs below are related to calc modes
 ''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
-' 1. THE CHANGE LISTENER: Keeps the active sheet calculating on every edit
 Private Sub Workbook_SheetChange(ByVal sh As Object, ByVal target As Range)
+' If manual mode is on, this sub recalculates the sheet only on any change within this sheet
 
     ' Only run this if the workbook is currently frozen in manual mode
     If Application.Calculation = xlCalculationManual Then
         Application.EnableEvents = False
         On Error GoTo CleanExit
         
-        ' Force ONLY this sheet to update its formulas right now
+        ' Force ONLY this sheet to recalcualte
         sh.Calculate
         
 CleanExit:
@@ -72,60 +67,140 @@ CleanExit:
     End If
 End Sub
 
-' 2. THE EXIT LISTENER: The exact moment you click away from Arm_* restore calcs
 Private Sub Workbook_SheetDeactivate(ByVal sh As Object)
-    
-'    ' do nothing if switching away from any sheet but "Arm_*"
-'    If Not Sh.Name Like "Arm_*" Then Exit Sub
-    
-'    ' if switching to another Arm_ keep calculation state as is
-'    If ActiveSheet.Name Like "Arm_*" Then
-'        UpdateShapeText Sh, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
+' In manual calc mode, when a user goes to another sheet, calc mode switches back to auto
         
-    ' If switching away from Arms and the workbook was in manual mode, restore it to automatic for the workbook
+    ' If workbook is in a manual calc mode, switching sheets will change the mode to automatic
     If Application.Calculation = xlCalculationManual Then
         Application.Calculation = xlCalculationAutomatic
-
-        UpdateShapeText sh, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
-        MsgBox "Calculation mode restored. All worksheets updating in real time.", vbInformation, "Excel Speed Boost - OFF"
+        
+        If LCase(sh.name) Like "*" & LCase(Left(armTemplateName, 4)) & "*" Then
+            Utilities.UpdateShapeText sh, btnName_btnCurrSheetCalcsOnly, btnOnMsg_btnCurrSheetCalcsOnly
+            MsgBox "Calculation mode restored. All worksheets updating in real time.", vbInformation, "Excel Speed Boost - OFF"
+        Else
+            MsgBox "Excel was in Manual calculation mode. Switching sheets automatically " & _
+                    "restored Automatic mode. All worksheets are now updating in real time.", vbInformation, "Mode Changed to Automatic"
+        End If
     End If
         
 End Sub
 
 Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+
     Dim userFileName As Variant
+    Dim initName As String
+    Dim isSharePoint As Boolean
     
     If SaveAsUI = True Then
         ' 1. Instantly halt Excel's standard Save As window
         Cancel = True
         
+        ' Detect if the file is hosted on SharePoint / Cloud
+        isSharePoint = (InStr(1, ThisWorkbook.FullName, "http", vbTextCompare) > 0)
+        
+        ' Set initial name/path (works for both Local and Windows SharePoint URLs)
+        If ThisWorkbook.Path = "" Then
+            initName = ThisWorkbook.name
+        Else
+            initName = ThisWorkbook.FullName
+        End If
+        
         #If Mac Then
-            ' --- MAC FORMAT ENFORCEMENT ---
-            ' Mac cannot use the standard text FileFilter string safely.
-            ' Instead, we pass the raw file filter type definition directly.
-            userFileName = Application.GetSaveAsFilename(InitialFileName:=ThisWorkbook.Name, _
-                           FileFilter:="xlsm")
-                           
-            If userFileName = "False" Then Exit Sub
-            
-            ' Strip trailing periods if Mac appends an explicit extension duplicate
-            If Right(userFileName, 1) = "." Then userFileName = Left(userFileName, Len(userFileName) - 1)
-            If LCase(Right(userFileName, 5)) <> ".xlsm" Then userFileName = userFileName & ".xlsm"
+            If isSharePoint Then
+                ' --- MAC SHAREPOINT SAVE AS (InputBox Fallback) ---
+                Dim baseName As String
+                Dim Response As Variant
+                Dim cleanPath As String
+                Dim cleanResponse As String
+                
+                If InStr(ThisWorkbook.name, ".") > 0 Then
+                    baseName = Left(ThisWorkbook.name, InStrRev(ThisWorkbook.name, ".") - 1)
+                Else
+                    baseName = ThisWorkbook.name
+                End If
+                
+                Response = InputBox("Enter the new file name for this SharePoint workbook:" & vbCrLf & _
+                                    "(It will be saved automatically as .xlsm in this SharePoint folder)", _
+                                    "Strict SharePoint Save As", baseName)
+                
+                If Response = "" Then Exit Sub
+                
+                If LCase(Right(Response, 5)) = ".xlsm" Or LCase(Right(Response, 5)) = ".xlsx" Then
+                    Response = Left(Response, Len(Response) - 5)
+                End If
+                
+                cleanPath = ThisWorkbook.Path
+                If Right(cleanPath, 1) = "/" Then cleanPath = Left(cleanPath, Len(cleanPath) - 1)
+                
+                cleanResponse = SanitizeCloudFileName(CStr(Response))
+                
+                If cleanResponse = "" Then
+                    MsgBox "The file name contained only invalid characters. Save canceled.", vbExclamation, "Invalid File Name"
+                    Exit Sub
+                End If
+                
+                If cleanResponse <> Response Then
+                    If MsgBox("The file name contained invalid characters. Do you want to save the file " & _
+                              "with the following updated name: """ & cleanResponse & ".xlsm""?", vbQuestion + vbYesNo, _
+                              "Confirm Updated File Name") = vbNo Then Exit Sub
+                End If
+                
+                ' Fixed: Uses cleanResponse instead of Response
+                userFileName = cleanPath & "/" & cleanResponse & ".xlsm"
+            Else
+                ' --- MAC LOCAL FORMAT ENFORCEMENT ---
+                userFileName = Application.GetSaveAsFilename(InitialFileName:=initName, FileFilter:="xlsm")
+                If userFileName = False Then Exit Sub
+                
+                If Right(userFileName, 1) = "." Then userFileName = Left(userFileName, Len(userFileName) - 1)
+                Dim dotPosMac As Long
+                dotPosMac = InStrRev(userFileName, ".")
+                If dotPosMac > 0 Then
+                    userFileName = Left(userFileName, dotPosMac - 1) & ".xlsm"
+                Else
+                    userFileName = userFileName & ".xlsm"
+                End If
+            End If
         #Else
-            ' --- WINDOWS FORMAT ENFORCEMENT ---
-            userFileName = Application.GetSaveAsFilename(InitialFileName:=ThisWorkbook.Name, _
-                           FileFilter:="Excel Macro-Enabled Workbook (*.xlsm), *.xlsm", _
-                           Title:="Strict Save System - Only .xlsm Allowed")
-                           
-            If userFileName = "False" Then Exit Sub
+            ' --- WINDOWS (BOTH LOCAL & SHAREPOINT FOLDER PICKING) ---
+            ' Opens directly in the SharePoint URL or local folder and lets users browse folders
+            userFileName = Application.GetSaveAsFilename( _
+                InitialFileName:=initName, _
+                FileFilter:="Excel Macro-Enabled Workbook (*.xlsm), *.xlsm", _
+                Title:="Strict Save System - Only .xlsm Allowed")
+                
+            If userFileName = False Then Exit Sub
         #End If
         
-        ' 2. Programmatically save the file safely strictly as Type 52 (.xlsm)
+        ' 2. Programmatically save the file strictly as Type 52 (.xlsm)
         Application.EnableEvents = False
         On Error Resume Next
         ThisWorkbook.SaveAs fileName:=userFileName, FileFormat:=52 ' 52 = xlOpenXMLWorkbookMacroEnabled
+        If Err.Number <> 0 Then
+            MsgBox "Could not save the file. Ensure you have write permissions to the selected folder and no invalid characters were used." & _
+                   vbCrLf & vbCrLf & "Error: " & Err.Description, vbExclamation, "Save Failed"
+        End If
         On Error GoTo 0
         Application.EnableEvents = True
-        
     End If
 End Sub
+
+Private Function SanitizeCloudFileName(ByVal rawName As String) As String
+    Dim badChars As Variant
+    Dim ch As Variant
+    
+    ' Characters blocked by OneDrive / SharePoint URLs and Windows/Mac file systems
+    badChars = Array("""", "*", ":", "<", ">", "?", "/", "\", "|", "#", "%")
+    
+    For Each ch In badChars
+        rawName = Replace(rawName, ch, "")
+    Next ch
+    
+    ' Remove leading/trailing spaces and trailing periods (SharePoint rejects trailing dots)
+    rawName = Trim(rawName)
+    Do While Right(rawName, 1) = "."
+        rawName = Left(rawName, Len(rawName) - 1)
+    Loop
+    
+    SanitizeCloudFileName = rawName
+End Function

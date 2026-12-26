@@ -64,6 +64,17 @@ Sub TurnOnBackground()
     Application.EnableEvents = True
 End Sub
 
+Public Sub SetAutoSave(ByVal enable As Boolean, ByRef savedState As Boolean)
+    On Error Resume Next
+    If Not enable Then
+        savedState = ThisWorkbook.AutoSaveOn
+        If savedState Then ThisWorkbook.AutoSaveOn = False
+    Else
+        If savedState Then ThisWorkbook.AutoSaveOn = True
+    End If
+    On Error GoTo 0
+End Sub
+
 Sub RebuildTargetWorkbookDependencies()
     ' 1. Flags the workbook to discard its current dependency tree
     '    and calculation chain during its next calculation cycle.
@@ -115,14 +126,14 @@ Sub RemoveFootnotes(userRange As Range)
     writeValueFlag = False
     
     For Each currCell In userRange
-        If currCell.Value <> "" Then
-            textLengthCounter = Len(currCell.Value)
+        If currCell.value <> "" Then
+            textLengthCounter = Len(currCell.value)
                 Do While textLengthCounter > 0 And currCell.Characters(textLengthCounter, 1).Font.Superscript = True
                     textLengthCounter = textLengthCounter - 1
                     writeValueFlag = True
                 Loop
             If writeValueFlag Then
-                currCell.Value = Left(currCell.Value, textLengthCounter)
+                currCell.value = Left(currCell.value, textLengthCounter)
                 writeValueFlag = False
             End If
             
@@ -137,22 +148,16 @@ Sub TrimProcedureDescriptons(userRange As Range)
     Dim currCell                As Range
     
     For Each currCell In userRange
-        currCell.Value = Application.WorksheetFunction.Trim(Application.WorksheetFunction.Clean(currCell.Value))
+        currCell.value = Application.WorksheetFunction.Trim(Application.WorksheetFunction.Clean(currCell.value))
     Next
 
 End Sub
 
 Function FindLastRow(entireColumn As Range) As Integer
-' Pass an entire column (e.g., Columns("A") or Columns(1)). The function finds the last used data row
-' in that column first, then returns the row number directly above the first cell containing '(INV)'.
-' If '(INV)' is not found, it returns the absolute last used row of that column.
+' returns the absolute last used row of that column.
 
     Dim ws As Worksheet
     Dim colIndex As Long
-    Dim lastUsedRow As Long
-    Dim scanRange As Range
-    Dim cell As Range
-    Dim foundCell As Range
     
     Set ws = entireColumn.Worksheet
     
@@ -160,35 +165,120 @@ Function FindLastRow(entireColumn As Range) As Integer
     colIndex = entireColumn.column
     
     ' 2. Find the absolute last used data row using the numeric column index
-    lastUsedRow = ws.Cells(ws.Rows.Count, colIndex).End(xlUp).row
+    FindLastRow = ws.Cells(ws.Rows.Count, colIndex).End(xlUp).row
     
-    ' Edge case: If the column is completely empty, return 1 and exit
-    If lastUsedRow = 1 And ws.Cells(1, colIndex).Value2 = "" Then
-        FindLastRow = 1
-        Exit Function
-    End If
-    
-    ' 3. Define the optimized subset range to search using pure numeric Cells references
-    Set scanRange = ws.Range(ws.Cells(1, colIndex), ws.Cells(lastUsedRow, colIndex))
-    
-    ' 4. Loop through the bounded cells (includes hidden rows)
-    For Each cell In scanRange
-        If Not IsError(cell.Value2) Then
-            
-            ' InStr searches for "(inv)" anywhere inside the text (case-insensitive)
-            If InStr(1, cell.Value2, "(inv)", vbTextCompare) > 0 Then
-                Set foundCell = cell
-                Exit For ' Stop at the very first occurrence
-            End If
-            
-        End If
-    Next cell
-    
-    ' 5. Return the row directly above the match, or the last used row if no match exists
-    If Not foundCell Is Nothing Then
-        FindLastRow = foundCell.row - 1
-    Else
-        FindLastRow = lastUsedRow
-    End If
 End Function
+
+Sub WakeUpSpecificButtons()
+' this sub wakes up buttons on an active sheet by setting them initially to not visible followed by visible
+' button names are provided in an array and the algorithm ingnores buttons that are not present on a sheet
+
+    Dim originalScreenUpdating As Boolean
+    Dim wsName As String
+    Dim buttonNames As Variant
+    Dim btnName As Variant
+    
+    wsName = LCase(ActiveSheet.name)
+    
+    Select Case True
+        ' INV_Adimn
+        Case wsName = LCase(invAdminName)
+            buttonNames = Array(btnName_studyTeamView, btnName_procedureBasedEffort, _
+                                btnName_btnNAFees, btnName_btnIntrBdgtFee)
+    
+        ' INV_Procedures
+        Case wsName = LCase(invProceduresName)
+            buttonNames = Array(btnName_studyTeamView, btnName_procedureBasedEffort, btnName_cptCodeCheck)
+    
+        ' Bundled Rates
+        Case wsName = LCase(bundledRatesName)
+            buttonNames = Array(btnName_cptCodeCheck, btnName_btnNARows)
+    
+        ' Arm_*
+        Case wsName Like "*" & LCase(Left(armTemplateName, 4)) & "*"
+            buttonNames = Array(btnName_studyTeamView, btnName_sponsorLabels, btnName_procedureBasedEffort, btnName_cptCodeCheck, _
+                                btnName_bdgtAnalysisRec, btnName_scratchPad, btnName_totalEffort, _
+                                btnName_btnCurrSheetCalcsOnly, btnName_btnMakeSheetDriver, btnName_btnMakeSheetDependent, _
+                                btnName_btnUpdateCABillCmts, btnName_btnImportNewArm, btnName_btnUpdateCalendar)
+        Case Else
+            Exit Sub
+            
+    End Select
+
+    ' 2. Temporarily allow screen updates so Excel can physically draw the shapes
+    originalScreenUpdating = Application.ScreenUpdating
+    Application.ScreenUpdating = True
+    
+    ' 3. Loop through the array and target each button directly by name
+    On Error Resume Next ' Prevents macro crashes if a button is currently hidden or missing
+    For Each btnName In buttonNames
+        With ActiveSheet.Shapes(btnName)
+            ' Flip visibility off and on instantly to force a canvas repaint
+            .Visible = msoFalse
+            .Visible = msoTrue
+            ' Snap the shape to the very top layout layer
+            .ZOrder msoBringToFront
+        End With
+    Next btnName
+    On Error GoTo 0
+    
+    ' 4. Restore the original screen updating state
+    Application.ScreenUpdating = originalScreenUpdating
+
+End Sub
+
+' Helper routine that processes the button based entirely on your variables
+Sub CheckAndRunButton(ws As Worksheet, shpName As String, setShpOn As Boolean, onShpCaption As String, offShpCaption As String)
+    Dim shp As Shape
+    Dim currentCaption As String
+    Dim expectedCaption As String
+    Dim macroName As String
+    Dim i As Integer, runCount As Integer
+    
+    ' 1. Safely find the shape using your name variable
+    On Error Resume Next
+    Set shp = ws.Shapes(shpName)
+    On Error GoTo 0
+    
+    ' 2. If the button name variable doesn't match a shape on the sheet, exit safely
+    If shp Is Nothing Then Exit Sub
+    
+    ' 3. Check macro assignment; if nothing is assinged, exit the sub
+    macroName = shp.OnAction
+    If Len(macroName) = 0 Then Exit Sub
+    
+    ' 4. Determine what the caption SHOULD be based on your boolean state variable
+    If setShpOn Then
+        expectedCaption = onShpCaption
+    Else
+        expectedCaption = offShpCaption
+    End If
+    
+    ' 5. Read the actual current text on the button shape
+    currentCaption = Trim(shp.TextFrame2.TextRange.Text)
+    
+    ' 6. Run once if caption differs (case-insensitive), otherwise run twice
+    If StrComp(currentCaption, expectedCaption, vbTextCompare) <> 0 Then
+        runCount = 1
+    Else
+        runCount = 2
+    End If
+    
+    On Error Resume Next
+    For i = 1 To runCount
+        Application.Run macroName, True
+    Next i
+    On Error GoTo 0
+
+End Sub
+
+Sub UnfreezeAndRemoveSplit()
+    With ActiveWindow
+        ' 1. Turn off frozen panes
+        .FreezePanes = False
+        
+        ' 2. Remove any remaining horizontal or vertical split lines
+        .Split = False
+    End With
+End Sub
 

@@ -21,11 +21,14 @@ Sub SetSheetVisibility()
     Dim wsTarget As Worksheet
     Dim currentText As String
     Dim isHiding As Boolean
-    Dim btnShowCaption As String
-    Dim btnHideCaption As String
+    Dim btnCaption_all As String
+    Dim btnCaption_intBdgt As String
+    Dim btnCaption_ppr As String
+    Dim currCol As Integer
     
-    btnShowCaption = "Show All Sheets"
-    btnHideCaption = "Hide Sheets"
+    btnCaption_all = "Show All Sheets"
+    btnCaption_intBdgt = "Int Bdgt Tmpl Sheets"
+    btnCaption_ppr = "PPR Tmpl Sheets"
 
     ' Turn off screen updating to eliminate flickering and boost speed
     Application.ScreenUpdating = False
@@ -44,10 +47,15 @@ Sub SetSheetVisibility()
     currentText = LCase(Trim(shp.TextFrame2.TextRange.Text))
 
     ' 2. Determine action based on the current label of the shape
-    If currentText = LCase(btnShowCaption) Then
+    If currentText = LCase(btnCaption_all) Then
         isHiding = False
     Else
         isHiding = True ' Defaults to hiding/applying table settings
+        If currentText = LCase(btnCaption_intBdgt) Then
+            currCol = 2
+        Else
+            currCol = 3
+        End If
     End If
 
     ' 3. Safely target the Excel Table named tblReleaseSpecs
@@ -64,8 +72,8 @@ Sub SetSheetVisibility()
     ' 4. Loop through table rows to dynamically change sheet visibility
     On Error Resume Next
     For Each row In tbl.ListRows
-        targetSheetName = Trim(row.Range(1, 1).Value)          ' Column 1: Sheet Name
-        visibilitySetting = LCase(Trim(row.Range(1, 2).Value)) ' Column 2: Specific State
+        targetSheetName = Trim(row.Range(1, 1).value)          ' Column 1: Sheet Name
+        visibilitySetting = LCase(Trim(row.Range(1, currCol).value)) ' Column 2: Specific State
         
         ' Keep the sheet housing the button and table visible so we don't lock ourselves out
         If targetSheetName <> "" Then
@@ -103,13 +111,17 @@ Sub SetSheetVisibility()
     On Error GoTo 0
 
     ' 5. Flip the text and fill color of the shape to prepare for the next click
-    If isHiding Then
-        shp.TextFrame2.TextRange.Text = btnShowCaption
-        shp.Fill.ForeColor.RGB = RGB(46, 117, 182) ' Clean Blue
-    Else
-        shp.TextFrame2.TextRange.Text = btnHideCaption
-        shp.Fill.ForeColor.RGB = RGB(198, 89, 17)  ' Clean Orange
-    End If
+    Select Case currentText
+        Case LCase(btnCaption_intBdgt)
+            shp.TextFrame2.TextRange.Text = btnCaption_ppr
+            shp.Fill.ForeColor.RGB = RGB(198, 89, 17) ' Orange
+        Case LCase(btnCaption_ppr)
+            shp.TextFrame2.TextRange.Text = btnCaption_all
+            shp.Fill.ForeColor.RGB = RGB(46, 117, 182) ' Blue
+        Case LCase(btnCaption_all)
+            shp.TextFrame2.TextRange.Text = btnCaption_intBdgt
+            shp.Fill.ForeColor.RGB = RGB(198, 89, 17) ' Orange
+    End Select
 
     shp.Parent.Activate
     
@@ -169,8 +181,8 @@ Sub SetLabelsVisibility()
     ' 4. Loop through table rows to dynamically change sheet visibility
     On Error Resume Next
     For Each row In tbl.ListRows
-        targetSheetName = Trim(row.Range(1, 1).Value)          ' Column 1: Sheet Name
-        visibilitySetting = LCase(Trim(row.Range(1, 3).Value)) ' Column 2: Specific State
+        targetSheetName = Trim(row.Range(1, 1).value)          ' Column 1: Sheet Name
+        visibilitySetting = LCase(Trim(row.Range(1, 4).value)) ' Column 2: Specific State
         
         ' Keep the sheet housing the button and table visible so we don't lock ourselves out
         If targetSheetName <> "" Then
@@ -234,22 +246,22 @@ Sub ListWorksheetNames()
    
     ' If it doesn't exist, create it; if it does, clear it
     If listSheet Is Nothing Then
-        Set listSheet = ActiveWorkbook.Worksheets.Add(Before:=ActiveWorkbook.Worksheets(1))
-        listSheet.Name = "Sheet List"
+        Set listSheet = ActiveWorkbook.Worksheets.Add(before:=ActiveWorkbook.Worksheets(1))
+        listSheet.name = "Sheet List"
     Else
         listSheet.Cells.Clear
     End If
    
     ' Add a header row
-    listSheet.Cells(1, 1).Value = "Worksheet Names"
+    listSheet.Cells(1, 1).value = "Worksheet Names"
     listSheet.Cells(1, 1).Font.Bold = True
    
     ' Loop through all sheets and print their names
     rowNum = 2
     For Each ws In ActiveWorkbook.Worksheets
         ' Skip the list sheet itself
-        If ws.Name <> "Sheet List" Then
-            listSheet.Cells(rowNum, 1).Value = ws.Name
+        If ws.name <> "Sheet List" Then
+            listSheet.Cells(rowNum, 1).value = ws.name
             rowNum = rowNum + 1
         End If
     Next ws
@@ -296,79 +308,50 @@ Public Sub DisableEvents()
 End Sub
 
 Sub SetDefaultWorkbookButtonStates()
+' this sub sets def states for all buttons
 
     Dim sh As Worksheet
     Set sh = ActiveSheet
     
-    ' Turn off screen updating to prevent flickering
-    Application.ScreenUpdating = False
+    Utilities.TurnOffBackground
     
     ' --- INV_Admin BUTTONS ---
     ThisWorkbook.Worksheets(invAdminName).Activate
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_btnNAFees, False, btnShowMsg_btnNAFees, btnHideMsg_btnNAFees)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_btnIntrBdgtFee, False, btnShowMsg_btnIntrBdgtFee, btnHideMsg_btnIntrBdgtFee)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_btnNAFees, False, btnShowMsg_btnNAFees, btnHideMsg_btnNAFees)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(invAdminName), btnName_btnIntrBdgtFee, False, btnShowMsg_btnIntrBdgtFee, btnHideMsg_btnIntrBdgtFee)
+    Utilities.WakeUpSpecificButtons
     
     ' --- INV_Procedures BUTTONS ---
     ThisWorkbook.Worksheets(invProceduresName).Activate
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(invProceduresName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    Utilities.WakeUpSpecificButtons
     
     ' --- Arm_Template BUTTONS ---
     ThisWorkbook.Worksheets(armTemplateName).Activate
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_sponsorLabels, False, btnShowMsg_sponsorLabels, btnHideMsg_sponsorLabels)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_bdgtAnalysisRec, False, btnShowMsg_bdgtAnalysisRec, btnHideMsg_bdgtAnalysisRec)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_totalEffort, True, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_scratchPad, True, btnShowMsg_scratchPad, btnHideMsg_scratchPad)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_studyTeamView, True, btnShowMsg_studyTeamView, btnHideMsg_studyTeamView)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_sponsorLabels, False, btnShowMsg_sponsorLabels, btnHideMsg_sponsorLabels)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_procedureBasedEffort, False, btnShowMsg_procedureBasedEffort, btnHideMsg_procedureBasedEffort)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_bdgtAnalysisRec, False, btnShowMsg_bdgtAnalysisRec, btnHideMsg_bdgtAnalysisRec)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_totalEffort, True, btnShowMsg_totalEffort, btnHideMsg_totalEffort)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(armTemplateName), btnName_scratchPad, True, btnShowMsg_scratchPad, btnHideMsg_scratchPad)
+    Utilities.WakeUpSpecificButtons
     
     ' --- Bundled Rates BUTTONS ---
     ThisWorkbook.Worksheets(bundledRatesName).Activate
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(bundledRatesName), btnName_btnNARows, False, btnShowMsg_btnNARows, btnHideMsg_btnNARows)
-    Call CheckAndRunButton(ThisWorkbook.Worksheets(bundledRatesName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(bundledRatesName), btnName_btnNARows, False, btnShowMsg_btnNARows, btnHideMsg_btnNARows)
+    Call Utilities.CheckAndRunButton(ThisWorkbook.Worksheets(bundledRatesName), btnName_cptCodeCheck, False, btnShowMsg_cptCodeCheck, btnHideMsg_cptCodeCheck)
+    Utilities.WakeUpSpecificButtons
     
     sh.Activate
     
-    Application.ScreenUpdating = True
+    Utilities.TurnOnBackground
 End Sub
 
-' Helper routine that processes the button based entirely on your variables
-Sub CheckAndRunButton(ws As Worksheet, shName As String, targetIsOn As Boolean, onCap As String, offCap As String)
-    Dim shp As Shape
-    Dim currentCaption As String
-    Dim expectedCaption As String
-    Dim macroName As String
-    
-    ' Safely find the shape using your name variable
-    On Error Resume Next
-    Set shp = ws.Shapes(shName)
-    On Error GoTo 0
-    
-    ' If the button name variable doesn't match a shape on the sheet, exit safely
-    If shp Is Nothing Then Exit Sub
-    
-    ' 1. Determine what the caption SHOULD be based on your boolean state variable
-    If targetIsOn Then
-        expectedCaption = onCap
-    Else
-        expectedCaption = offCap
-    End If
-    
-    ' 2. Read the actual current text on the button shape
-    currentCaption = Trim(shp.TextFrame.Characters.Text)
-    
-    ' 3. If the button text does not match the expected state variable, run its macro
-    If currentCaption <> expectedCaption Then
-        macroName = shp.OnAction
-        
-        If macroName <> "" Then
-            On Error Resume Next
-            Application.Run macroName
-            On Error GoTo 0
-        End If
-    End If
-End Sub
+
+
+

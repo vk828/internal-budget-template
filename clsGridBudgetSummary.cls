@@ -24,7 +24,6 @@ Public ws As Worksheet
 
 'fields from Oncore Billing Grid
 Public rng_pCaNumber As Range
-Public rng_accrualGoal As Range
 Public rng_protocolVersion As Range
 Public rng_oncoreNumber As Range
 Public rng_pi As Range
@@ -67,7 +66,6 @@ Public Sub MapSheet(wkb_template As Workbook)
     Set rng_shortTitle = ws.Range("D8")
     
     Set rng_startDate = ws.Range("F16")
-    Set rng_accrualGoal = ws.Range("F19")
     
     Set rng_pi = FindRange("Funding Type", "Direct Cost")
     Set rng_dropdown1 = FindRange("Funding Type", "Effort")

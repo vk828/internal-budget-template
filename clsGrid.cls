@@ -38,6 +38,7 @@ Public column_lastVisitPlus1 As Integer
 Public column_horizontalTotals As Integer
 Public column_onCoreComments As Integer
 Public column_advancedButtons As Integer
+Public column_tool2Ranges As Integer
 Public column_filterText As Integer
 
 Public row_armName As Integer
@@ -83,6 +84,7 @@ Public Sub MapSheet(targetSheet As Worksheet)
     column_horizontalTotals = FindColumn(ws, "Row Totals")
     column_onCoreComments = FindColumn(ws, "OnCore Comments")
     column_advancedButtons = FindColumn(ws, "Advanced Buttons")
+    column_tool2Ranges = FindColumn(ws, "Update Calendar Ranges")
     column_filterText = FindColumn(ws, "Filter Text")
     
     row_armName = FindRow(ws, "Arm Name")

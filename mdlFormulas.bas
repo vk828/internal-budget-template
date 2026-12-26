@@ -52,7 +52,7 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
     
     Dim formulaString As String
     
-    currVisit = Cells(dependentCurrVisitRow, dependentCurrVisitColumn).Address(ColumnAbsolute:=False)
+    currVisit = Cells(dependentCurrVisitRow, dependentCurrVisitColumn).Address(columnabsolute:=False)
     
     With wsDriver
         driverVisitsRng = .Range(.Cells(driverVisitsRow, driverFirstColumn), .Cells(driverVisitsRow, driverLastColumn)).Address(external:=True)
@@ -101,7 +101,7 @@ Function BuildVisitAnchorFormula(wsDriver As Worksheet, _
             End With
             
             budgetRateRng = Cells(dependentValuesRow, dependentCurrVisitColumn - 1).Address(RowAbsolute:=False)
-            hoursRng = Cells(dependentValuesRow - 1, dependentCurrVisitColumn).Address(RowAbsolute:=False, ColumnAbsolute:=False)
+            hoursRng = Cells(dependentValuesRow - 1, dependentCurrVisitColumn).Address(RowAbsolute:=False, columnabsolute:=False)
                                             
             formulaString = "=IF(OR(" & currVisit & " = """", " & "SUM(" & driverValuesRng & ") = 0)," & Chr(10) _
                                     & String(2, Chr(32)) & defaultOutput & "," & Chr(10) _
@@ -200,6 +200,32 @@ Function BuildProcedureAnchorFormula(driverSheetName As String, dependentCurrPro
     
 End Function
 
+Function BuildBdgtSummArmNameFormula(armNameRng As Range)
+                            
+    'space - Chr (32)
+    'double quotes - Chr(34)
+    'line feed - Chr(10)
+           
+    Dim armNameCell As String
+    Dim formula As String
+    
+    armNameCell = "'" & armNameRng.Parent.name & "'!" & armNameRng.Address
+    
+    formula = "=LET(" _
+                    & Chr(10) & String(2, Chr(32)) & "armName, " & armNameCell & "," _
+                    & Chr(10) & String(2, Chr(32)) & "hasLineBreak, NOT(ISERROR(FIND(CHAR(10) & ""Dependent:"", armName)))," _
+                    & Chr(10) & String(2, Chr(32)) & "isDriver, NOT(ISERROR(SEARCH(""Dependent: No | Driver: Self"", armName)))," _
+                    & Chr(10) & String(2, Chr(32)) & "part1, IF(isDriver, ""*DRIVER*""  & CHAR(10), """")," _
+                    & Chr(10) & String(2, Chr(32)) & "part2, IF(hasLineBreak, LEFT(armName, FIND(CHAR(10) & ""Dependent:"", armName) - 1), armName)," _
+                    & Chr(10) & String(2, Chr(32)) & "part1 & part2" _
+                    & Chr(10) & ")"
+
+                                
+    
+    BuildBdgtSummArmNameFormula = formula
+    
+End Function
+
 'this function copy/pastes formulas on a sheet from source to destination
 Sub CopyPasteFormulas(source As Range, destination As Range)
 
@@ -211,7 +237,8 @@ End Sub
 
 Sub OverwriteFormulas(rng As Range)
 
-    rng.Value = rng.Value
+    rng.value = rng.value
+    rng.WrapText = False
 
 End Sub
 
@@ -272,7 +299,7 @@ Function BuildAuditFormulaDynamic(wsDriver As Worksheet) As String
     ' --- GLOBAL DECLARATIONS & SETUP ---
     f = "=LET(" & Chr(10)
     f = f & "  comment1, ""=================== A1:ALM500 range within an arm we compare against, i.e. [arm]!A1:ALM500 ==================="", " & Chr(10)
-    f = f & "  sourceRange, '" & wsDriver.Name & "'!$A$1:$ALM$500, " & Chr(10)
+    f = f & "  sourceRange, '" & wsDriver.name & "'!$A$1:$ALM$500, " & Chr(10)
     f = f & "  comment2, ""=================== CONFIGURATION & SETUP ==================="", " & Chr(10)
     f = f & "  targetRange, $A$1:$ALM$500, " & Chr(10)
     f = f & "  varianceMaxPercent, 0.01, " & Chr(10)
@@ -328,12 +355,12 @@ Function BuildAuditFormulaDynamic(wsDriver As Worksheet) As String
     f = f & "  totalsMismatch, (cleanSourceTotals <> matchedTargetTotals), " & Chr(10)
     f = f & "  finalMask, visitExists * totalsMismatch, " & Chr(10)
     f = f & "  mismatchedVisits, FILTER(cleanSourceVisits, finalMask, ""None""), " & Chr(10)
-    f = f & "  targetSheetName, " & Chr(34) & Chr(39) & wsDriver.Name & Chr(39) & Chr(34) & ", " & Chr(10)
+    f = f & "  targetSheetName, " & Chr(34) & Chr(39) & wsDriver.name & Chr(39) & Chr(34) & ", " & Chr(10)
     f = f & "  emoji , Unichar(9888) & Unichar(65039), " & Chr(10)
     f = f & "  warningMessage, emoji & "" Potential Discrepancies Found | Common visit totals such as at Screening, EOT, SFU, and FU must match across arms " _
             & "if the procedures/costs are the same across multiple arms; other treatment phase visits with the same segment-visit name combinations don't have " _
             & "to match. If the cost for Screening, EOT, SFU, and FU vary between arms, please contact the calendar builder with a request to add arm-specific " _
-            & "visits. The following visits on '" & wsDriver.Name & "' and the current arm have the same names and different 'Sponsor Final Budget Totals':"", " & Chr(10)
+            & "visits. The following visits on '" & wsDriver.name & "' and the current arm have the same names and different 'Sponsor Final Budget Totals':"", " & Chr(10)
     f = f & "  mismatchFinalResult, IF(" & Chr(10)
     f = f & "    INDEX(mismatchedVisits, 1) = ""None"", " & Chr(10)
     f = f & "    """", " & Chr(10)
